@@ -1,0 +1,896 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Reporting.API | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:6112/"
+    }
+  ],
+  "paths": {
+    "/api/v1/reports/dashboard": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Today's activity; money figures only with the financial-reports permission",
+        "operationId": "GetDashboard",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfDashboardDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/revenue": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Invoiced, collected and refunded by day or month (default: last 30 days)",
+        "operationId": "GetRevenueReport",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "GroupBy",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfRevenueReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/appointments-by-doctor": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Booked, cancelled, completed and no-show counts per doctor",
+        "operationId": "GetAppointmentsByDoctor",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfAppointmentsByDoctorReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/occupancy": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Inpatients by ward now, daily census, admissions, discharges and average length of stay",
+        "operationId": "GetOccupancyReport",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfOccupancyReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/lab-turnaround": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Order-to-report hours: average, median and 90th percentile, and per day",
+        "operationId": "GetLabTurnaroundReport",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfLabTurnaroundReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "ApiResponseOfAppointmentsByDoctorReportDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AppointmentsByDoctorReportDto"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ApiResponseOfDashboardDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DashboardDto"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ApiResponseOfLabTurnaroundReportDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/LabTurnaroundReportDto"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ApiResponseOfOccupancyReportDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OccupancyReportDto"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ApiResponseOfRevenueReportDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RevenueReportDto"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "AppointmentsByDoctorReportDto": {
+        "required": [
+          "from",
+          "to",
+          "doctors"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "doctors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoctorAppointmentStatsDto"
+            }
+          }
+        },
+        "nullable": true
+      },
+      "DashboardDto": {
+        "required": [
+          "date",
+          "appointmentsToday",
+          "checkedInToday",
+          "consultationsToday",
+          "newPatientsToday",
+          "currentInpatients",
+          "admissionsToday",
+          "dischargesToday",
+          "pendingLabOrders",
+          "collectionsToday",
+          "refundsToday",
+          "outstandingBalance",
+          "asOf"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "appointmentsToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checkedInToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "consultationsToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newPatientsToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentInpatients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "admissionsToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dischargesToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingLabOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "collectionsToday": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "refundsToday": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "outstandingBalance": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "nullable": true
+      },
+      "DoctorAppointmentStatsDto": {
+        "required": [
+          "doctorId",
+          "doctorName",
+          "booked",
+          "cancelled",
+          "checkedIn",
+          "completed",
+          "noShow",
+          "completionRate",
+          "avgWaitMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "doctorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctorName": {
+            "type": "string"
+          },
+          "booked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checkedIn": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completionRate": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "avgWaitMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "LabTurnaroundDayDto": {
+        "required": [
+          "date",
+          "orders",
+          "completed",
+          "avgHours"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "avgHours": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "LabTurnaroundReportDto": {
+        "required": [
+          "from",
+          "to",
+          "summary",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/LabTurnaroundSummaryDto"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabTurnaroundDayDto"
+            }
+          }
+        },
+        "nullable": true
+      },
+      "LabTurnaroundSummaryDto": {
+        "required": [
+          "orders",
+          "completed",
+          "pending",
+          "avgHours",
+          "medianHours",
+          "p90Hours"
+        ],
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "avgHours": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "medianHours": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "p90Hours": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "OccupancyDayDto": {
+        "required": [
+          "date",
+          "admissions",
+          "discharges",
+          "census"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "admissions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discharges": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "census": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "OccupancyReportDto": {
+        "required": [
+          "from",
+          "to",
+          "currentInpatients",
+          "currentByWard",
+          "days",
+          "discharges",
+          "avgLengthOfStayDays"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "currentInpatients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currentByWard": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WardCensusDto"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OccupancyDayDto"
+            }
+          },
+          "discharges": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "avgLengthOfStayDays": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "RevenueByMethodDto": {
+        "required": [
+          "method",
+          "payments",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "payments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "RevenueByTypeDto": {
+        "required": [
+          "invoiceType",
+          "invoices",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "invoiceType": {
+            "type": "string"
+          },
+          "invoices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "RevenuePeriodDto": {
+        "required": [
+          "period",
+          "invoiced",
+          "collected",
+          "refunded",
+          "netCollected"
+        ],
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "invoiced": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          },
+          "refunded": {
+            "type": "number",
+            "format": "double"
+          },
+          "netCollected": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "RevenueReportDto": {
+        "required": [
+          "from",
+          "to",
+          "groupBy",
+          "totalInvoiced",
+          "totalCollected",
+          "totalRefunded",
+          "periods",
+          "byInvoiceType",
+          "byPaymentMethod"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "groupBy": {
+            "type": "string"
+          },
+          "totalInvoiced": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalCollected": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalRefunded": {
+            "type": "number",
+            "format": "double"
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenuePeriodDto"
+            }
+          },
+          "byInvoiceType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueByTypeDto"
+            }
+          },
+          "byPaymentMethod": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueByMethodDto"
+            }
+          }
+        },
+        "nullable": true
+      },
+      "WardCensusDto": {
+        "required": [
+          "wardName",
+          "inpatients"
+        ],
+        "type": "object",
+        "properties": {
+          "wardName": {
+            "type": "string"
+          },
+          "inpatients": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Reports"
+    }
+  ]
+}

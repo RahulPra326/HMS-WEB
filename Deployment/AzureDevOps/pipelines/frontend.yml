@@ -1,0 +1,38 @@
+# Angular frontend: test, audit, build, Staging, OWASP ZAP baseline, then Production (approval).
+# Create in Azure DevOps: Pipelines > New pipeline > Azure Repos Git (HMS-WEB repo) > Existing YAML file > Deployment/AzureDevOps/pipelines/frontend.yml
+trigger:
+  branches:
+    include: [main]
+pr:
+  branches:
+    include: [main]
+
+variables:
+  - group: hms-build      # ContainerRegistryConnection (optional) and other build settings
+
+stages:
+  - stage: Build
+    jobs:
+      - template: ../templates/frontend-build.yml
+
+  - template: ../templates/deploy-iis.yml
+    parameters:
+      environment: Staging
+      dependsOn: [Build]
+      artifact: frontend
+      siteName: HMS-Frontend
+      healthUrl: https://$(AppHostName)/config.json
+      transformFile: config.json
+
+  - template: ../templates/zap-baseline.yml
+    parameters:
+      targetUrl: https://$(StagingAppHostName)/
+
+  - template: ../templates/deploy-iis.yml
+    parameters:
+      environment: Production
+      dependsOn: [ZAP]
+      artifact: frontend
+      siteName: HMS-Frontend
+      healthUrl: https://$(AppHostName)/config.json
+      transformFile: config.json

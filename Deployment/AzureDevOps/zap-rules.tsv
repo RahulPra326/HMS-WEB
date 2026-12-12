@@ -1,0 +1,8 @@
+# ZAP baseline rule overrides: <rule id>	<IGNORE|WARN|FAIL>	(<reason>)
+# Default: every alert is a WARN except those listed as FAIL below.
+10020	FAIL	(Anti-clickjacking header missing)
+10021	FAIL	(X-Content-Type-Options missing)
+10035	FAIL	(Strict-Transport-Security missing)
+10038	FAIL	(Content-Security-Policy missing)
+10055	WARN	(CSP allows inline styles: Angular Material needs style-src 'unsafe-inline')
+10096	IGNORE	(Timestamp disclosure: build hashes in bundle names)

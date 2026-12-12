@@ -1,0 +1,32 @@
+# OWASP ZAP baseline (passive) scan against Staging. Fails on any FAIL-level alert;
+# tune rules in Deployment/AzureDevOps/zap-rules.tsv (WARN or IGNORE with a reason).
+parameters:
+  - name: targetUrl
+    type: string
+  - name: dependsOn
+    type: string
+    default: Staging
+
+stages:
+  - stage: ZAP
+    displayName: OWASP ZAP baseline
+    dependsOn: ${{ parameters.dependsOn }}
+    condition: succeeded()
+    jobs:
+      - job: zap
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+            sparseCheckoutDirectories: Deployment/AzureDevOps
+          - script: |
+              mkdir -p $(Agent.TempDirectory)/zap && chmod 777 $(Agent.TempDirectory)/zap
+              cp Deployment/AzureDevOps/zap-rules.tsv $(Agent.TempDirectory)/zap/
+              docker run --rm -v $(Agent.TempDirectory)/zap:/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable \
+                zap-baseline.py -t "${{ parameters.targetUrl }}" -c zap-rules.tsv -r zap-report.html -J zap-report.json -I
+            displayName: ZAP baseline scan
+          - task: PublishPipelineArtifact@1
+            condition: always()
+            inputs:
+              targetPath: $(Agent.TempDirectory)/zap
+              artifact: zap-report

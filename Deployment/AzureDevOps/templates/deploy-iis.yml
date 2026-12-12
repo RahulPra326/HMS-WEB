@@ -1,0 +1,61 @@
+# Deploy one artifact to the IIS servers of an Azure DevOps environment.
+# Production approvals and business-hours checks are configured on the "hms-production" environment
+# (Pipelines > Environments > hms-production > Approvals and checks), so every pipeline inherits them.
+parameters:
+  - name: environment        # Staging or Production
+    type: string
+  - name: artifact
+    type: string
+  - name: siteName
+    type: string
+  - name: healthUrl
+    type: string
+  - name: transformFile      # appsettings file the variable group values are written into
+    type: string
+    default: ''
+  - name: dependsOn
+    type: object
+    default: []
+
+stages:
+  - stage: ${{ parameters.environment }}
+    displayName: Deploy to ${{ parameters.environment }}
+    dependsOn: ${{ parameters.dependsOn }}
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    variables:
+      - group: hms-${{ lower(parameters.environment) }}   # non-secret settings + Key Vault link
+    jobs:
+      - deployment: deploy_${{ parameters.artifact }}
+        displayName: ${{ parameters.siteName }}
+        environment:
+          name: hms-${{ lower(parameters.environment) }}
+          resourceType: VirtualMachine
+          tags: hms-web
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: ${{ parameters.artifact }}
+
+                - ${{ if ne(parameters.transformFile, '') }}:
+                    - task: FileTransform@2
+                      displayName: Write ${{ parameters.environment }} settings
+                      inputs:
+                        folderPath: $(Pipeline.Workspace)/${{ parameters.artifact }}
+                        xmlTransformationRules: ''
+                        jsonTargetFiles: ${{ parameters.transformFile }}
+
+                - checkout: self
+                  sparseCheckoutDirectories: Deployment/IIS
+
+                - task: PowerShell@2
+                  displayName: Deploy ${{ parameters.siteName }}
+                  inputs:
+                    targetType: filePath
+                    filePath: $(Build.SourcesDirectory)/Deployment/IIS/Deploy-HmsSite.ps1
+                    arguments: >-
+                      -SiteName ${{ parameters.siteName }}
+                      -Source "$(Pipeline.Workspace)/${{ parameters.artifact }}"
+                      -Environment ${{ parameters.environment }}
+                      -HealthUrl "${{ parameters.healthUrl }}"
