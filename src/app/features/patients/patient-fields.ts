@@ -46,7 +46,24 @@ export const HISTORY_FIELDS: Field[] = [
 export const DOCUMENT_FIELDS: Field[] = [
   { key: 'title', label: 'Title', required: true, maxLength: 200 },
   { key: 'documentType', label: 'Type', type: 'select', options: LISTS.documentType, required: true },
-  { key: 'storageUri', label: 'Location (file share path or URL)', required: true, maxLength: 1000, wide: true,
-    hint: 'Where the scanned file is stored. Files are not uploaded through this screen.' },
-  { key: 'contentType', label: 'File type (e.g. application/pdf)', maxLength: 100 },
+  { key: 'file', label: 'Choose file', type: 'file', required: true, accept: '.pdf,.jpg,.jpeg,.png', maxFileBytes: 8 * 1024 * 1024, hint: 'PDF, JPEG or PNG, 8 MB at most' },
+];
+
+/** For a paper or an external system: only a note of where the document is kept. */
+export const DOCUMENT_REFERENCE_FIELDS: Field[] = [
+  { key: 'title', label: 'Title', required: true, maxLength: 200 },
+  { key: 'documentType', label: 'Type', type: 'select', options: LISTS.documentType, required: true },
+  { key: 'storageUri', label: 'Where it is kept (shelf, file share or link)', required: true, maxLength: 1000, wide: true },
+];
+
+const PHONE = /^\+?[0-9 -]{7,20}$/;
+
+export const EMERGENCY_CONTACT_FIELDS: Field[] = [
+  { key: 'contactName', label: 'Name', required: true, maxLength: 150 },
+  { key: 'relation', label: 'Relation', required: true, maxLength: 50 },
+  { key: 'phone', label: 'Phone', type: 'tel', required: true, maxLength: 20, pattern: PHONE },
+  { key: 'alternatePhone', label: 'Alternate phone', type: 'tel', maxLength: 20, pattern: PHONE },
+  { key: 'priority', label: 'Call order (1 = first)', type: 'number', required: true, min: 1, max: 9 },
+  { key: 'isLegalGuardian', label: 'Legal guardian', type: 'checkbox' },
+  { key: 'address', label: 'Address', type: 'textarea', maxLength: 300 },
 ];

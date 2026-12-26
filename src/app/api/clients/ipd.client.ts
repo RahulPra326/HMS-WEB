@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../api-client';
 import { PagedResult } from '../api-types';
-import { AdmissionChargeDto, AdmissionDto, AdmissionNoteDto, AdmitPatientRequest, BedDto, CreateAdmissionChargeRequest, CreateAdmissionNoteRequest, CreateBedRequest, CreateWardRequest, DischargePatientRequest, InitiateDischargeRequest, TransferBedRequest, UpdateBedRequest, UpdateWardRequest, WardDto } from '../models/ipd';
+import { AdmissionChargeDto, AdmissionDto, AdmissionNoteDto, AdmitPatientRequest, BedDto, CreateAdmissionChargeRequest, CreateAdmissionNoteRequest, CreateBedRequest, CreateRoomRequest, CreateWardRequest, DischargePatientRequest, InitiateDischargeRequest, RoomDto, TransferBedRequest, UpdateBedRequest, UpdateRoomRequest, UpdateWardRequest, WardDto } from '../models/ipd';
 
 @Injectable({ providedIn: 'root' })
 export class IPDClient {
@@ -107,6 +107,31 @@ export class IPDClient {
   /** GET /api/v1/admissions/{admissionId}/notes/{id} */
   getAdmissionNoteById(admissionId: string, id: string): Observable<AdmissionNoteDto> {
     return this.api.get<AdmissionNoteDto>(`/api/v1/admissions/${encodeURIComponent(admissionId)}/notes/${encodeURIComponent(id)}`);
+  }
+
+  /** GET /api/v1/wards/{wardId}/rooms */
+  listRooms(wardId: string): Observable<RoomDto[]> {
+    return this.api.get<RoomDto[]>(`/api/v1/wards/${encodeURIComponent(wardId)}/rooms`);
+  }
+
+  /** POST /api/v1/wards/{wardId}/rooms */
+  createRoom(wardId: string, body: CreateRoomRequest): Observable<RoomDto> {
+    return this.api.post<RoomDto>(`/api/v1/wards/${encodeURIComponent(wardId)}/rooms`, body);
+  }
+
+  /** GET /api/v1/wards/{wardId}/rooms/{id} */
+  getRoomById(wardId: string, id: string): Observable<RoomDto> {
+    return this.api.get<RoomDto>(`/api/v1/wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(id)}`);
+  }
+
+  /** PUT /api/v1/wards/{wardId}/rooms/{id} - Update a room (send the rowVersion you read) */
+  updateRoom(wardId: string, id: string, body: UpdateRoomRequest): Observable<RoomDto> {
+    return this.api.put<RoomDto>(`/api/v1/wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(id)}`, body);
+  }
+
+  /** DELETE /api/v1/wards/{wardId}/rooms/{id} - Soft-delete a room */
+  deleteRoom(wardId: string, id: string): Observable<void> {
+    return this.api.delete<void>(`/api/v1/wards/${encodeURIComponent(wardId)}/rooms/${encodeURIComponent(id)}`);
   }
 
   /** POST /api/v1/admissions/{id}/transfer */

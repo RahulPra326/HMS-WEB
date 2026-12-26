@@ -22,8 +22,9 @@ export class PageHeader {
 }
 
 const STATUS_TONES: Record<string, string> = {
-  active: 'ok', available: 'ok', completed: 'ok', paid: 'ok', approved: 'ok', sent: 'ok', checkedin: 'ok', discharged: 'ok', received: 'ok', dispensed: 'ok', normal: 'ok', confirmed: 'ok', healthy: 'ok',
+  active: 'ok', available: 'ok', completed: 'ok', paid: 'ok', approved: 'ok', sent: 'ok', checkedin: 'ok', discharged: 'ok', received: 'ok', dispensed: 'ok', working: 'ok', normal: 'ok', confirmed: 'ok', healthy: 'ok',
   booked: 'info', scheduled: 'info', waiting: 'info', inprogress: 'info', admitted: 'info', submitted: 'info', samplecollected: 'info', partiallypaid: 'info', partiallyreceived: 'info', pending: 'info', queued: 'info', reserved: 'info', draft: 'muted', occupied: 'info',
+  ordered: 'info', issued: 'info', requested: 'info', inconsultation: 'info', inuse: 'info', undermaintenance: 'warn', needsfollowup: 'warn', duesoon: 'warn', outofservice: 'bad', retired: 'muted',
   dischargeinitiated: 'warn', cleaning: 'warn', maintenance: 'warn', low: 'warn', high: 'warn', abnormal: 'warn', unpaid: 'warn', overdue: 'warn', urgent: 'warn', degraded: 'warn', retrying: 'warn',
   cancelled: 'bad', noshow: 'bad', rejected: 'bad', failed: 'bad', critical: 'bad', expired: 'bad', inactive: 'muted', unhealthy: 'bad', lockedout: 'bad',
 };

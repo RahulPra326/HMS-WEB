@@ -1,6 +1,21 @@
 // Generated from the service's OpenAPI document by tools/generate-api.py. Do not edit by hand.
 import { PagedResult } from '../api-types';
 
+export interface AuditLogDto {
+  auditId: string;
+  occurredAt: string;
+  service: string;
+  userId: string;
+  userName: string | null;
+  action: string;
+  method: string;
+  path: string;
+  entityId: string | null;
+  httpStatus: number;
+  ipAddress: string | null;
+  correlationId: string | null;
+}
+
 export interface AuthTokensDto {
   accessToken: string;
   accessTokenExpiresAt: string;
@@ -59,6 +74,36 @@ export interface EnableTwoFactorRequest {
 
 export interface ForgotPasswordRequest {
   email: string;
+}
+
+export interface HospitalSettingsDto {
+  hospitalName: string;
+  legalName: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  taxNumber: string | null;
+  registrationNumber: string | null;
+  invoiceFooter: string | null;
+  updatedAt: string | null;
+  rowVersion: string;
+}
+
+export interface LoginAttemptDto {
+  id: number;
+  userId: string | null;
+  userName: string;
+  succeeded: boolean;
+  failureReason: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  attemptedAt: string;
 }
 
 export interface LoginRequest {
@@ -134,6 +179,24 @@ export interface TwoFactorSetupDto {
   sharedKey: string;
   authenticatorUri: string;
   isEnabled: boolean;
+}
+
+export interface UpdateHospitalSettingsRequest {
+  hospitalName: string;
+  legalName: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  taxNumber: string | null;
+  registrationNumber: string | null;
+  invoiceFooter: string | null;
+  rowVersion: string;
 }
 
 export interface UpdateRoleRequest {

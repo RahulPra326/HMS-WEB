@@ -79,6 +79,8 @@ export interface BedDto {
   status: string;
   dailyRateOverride: number | null;
   features: string | null;
+  roomId: string | null;
+  roomNumber: string | null;
   wardName: string;
   wardType: string;
   createdAt: string;
@@ -103,6 +105,15 @@ export interface CreateBedRequest {
   bedNumber: string;
   dailyRateOverride: number | null;
   features: string | null;
+  roomId?: string | null;
+}
+
+export interface CreateRoomRequest {
+  roomNumber: string;
+  roomType: string;
+  floor: string | null;
+  capacity: number;
+  facilities: string | null;
 }
 
 export interface CreateWardRequest {
@@ -125,6 +136,23 @@ export interface InitiateDischargeRequest {
   finalDiagnosis: string;
 }
 
+export interface RoomDto {
+  id: string;
+  wardId: string;
+  roomNumber: string;
+  roomType: string;
+  floor: string | null;
+  capacity: number;
+  facilities: string | null;
+  isActive: boolean;
+  wardName: string;
+  bedCount: number;
+  occupiedBeds: number;
+  createdAt: string;
+  updatedAt: string | null;
+  rowVersion: string;
+}
+
 export interface TransferBedRequest {
   bedId: string;
   reason: string;
@@ -135,6 +163,17 @@ export interface UpdateBedRequest {
   status: string;
   dailyRateOverride: number | null;
   features: string | null;
+  rowVersion: string;
+  roomId?: string | null;
+}
+
+export interface UpdateRoomRequest {
+  roomNumber: string;
+  roomType: string;
+  floor: string | null;
+  capacity: number;
+  facilities: string | null;
+  isActive: boolean;
   rowVersion: string;
 }
 

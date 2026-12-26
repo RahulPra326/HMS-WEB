@@ -12,7 +12,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { DetailsDialogService } from '../../shared/details-dialog';
 import { IPDClient } from '../../api/clients/ipd.client';
-import { AdmissionChargeDto, AdmissionDto, AdmissionNoteDto, BedDto, WardDto } from '../../api/models/ipd';
+import { AdmissionChargeDto, AdmissionDto, AdmissionNoteDto, BedDto, RoomDto, WardDto } from '../../api/models/ipd';
 import { Column, DataTable, ListQuery } from '../../shared/data-table';
 import { Field, FormDialogService } from '../../shared/form-dialog';
 import { CanDirective, PageHeader, StatusChip, formatValue, today } from '../../shared/ui';
@@ -185,7 +185,7 @@ export class AdmissionPage implements OnInit {
       title: 'Transfer to another bed',
       fields: [
         { key: 'bedId', label: 'New bed', type: 'lookup', lookup: this.lookups.availableBed, required: true, wide: true },
-        { key: 'reason', label: 'Reason', type: 'textarea', required: true, maxLength: 500 },
+        { key: 'reason', label: 'Reason', type: 'textarea', required: true, maxLength: 250 },
       ],
       submit: (v) => this.client.transferBed(a.id, v as never),
     }).subscribe(() => this.saved('Patient transferred.'));
@@ -249,6 +249,14 @@ const WARD_FIELDS: Field[] = [
   { key: 'nursingStation', label: 'Nursing station', maxLength: 50 },
 ];
 
+const ROOM_FIELDS: Field[] = [
+  { key: 'roomNumber', label: 'Room number', required: true, maxLength: 20 },
+  { key: 'roomType', label: 'Type', type: 'select', options: LISTS.roomType, required: true },
+  { key: 'capacity', label: 'Beds that fit', type: 'number', required: true, min: 1, max: 50 },
+  { key: 'floor', label: 'Floor', maxLength: 20 },
+  { key: 'facilities', label: 'Facilities (e.g. attached bath, AC)', maxLength: 200, wide: true },
+];
+
 /** Ward list with a bed board per ward. */
 @Component({
   selector: 'app-wards',
@@ -267,7 +275,7 @@ const WARD_FIELDS: Field[] = [
           <div class="bed-board">
             @for (b of beds()[w.id] ?? []; track b.id) {
               <button class="bed" [attr.data-status]="b.status" [matTooltip]="b.features ?? ''" [matMenuTriggerFor]="bedMenu" [disabled]="!canManage">
-                <mat-icon>bed</mat-icon><span>{{ b.bedNumber }}</span><app-status [value]="b.status" />
+                <mat-icon>bed</mat-icon><span>{{ b.roomNumber ? b.roomNumber + ' / ' : '' }}{{ b.bedNumber }}</span><app-status [value]="b.status" />
               </button>
               <mat-menu #bedMenu="matMenu">
                 <button mat-menu-item (click)="editBed(w, b)"><mat-icon>edit</mat-icon>Edit bed</button>
@@ -275,7 +283,21 @@ const WARD_FIELDS: Field[] = [
               </mat-menu>
             } @empty { <p>No beds yet.</p> }
           </div>
+          @if ((rooms()[w.id] ?? []).length) {
+            <table class="simple-table">
+              <thead><tr><th>Room</th><th>Type</th><th>Floor</th><th class="num">Beds</th><th class="num">Occupied</th><th>Facilities</th><th>Status</th><th></th></tr></thead>
+              <tbody>@for (r of rooms()[w.id]; track r.id) {
+                <tr><td>{{ r.roomNumber }}</td><td>{{ r.roomType }}</td><td>{{ r.floor ?? '-' }}</td><td class="num">{{ r.bedCount }} of {{ r.capacity }}</td><td class="num">{{ r.occupiedBeds }}</td>
+                  <td>{{ r.facilities ?? '-' }}</td><td><app-status [value]="r.isActive ? 'Active' : 'Inactive'" /></td>
+                  <td class="row-actions">
+                    <button mat-icon-button *appCan="P.ipd.manageBeds" (click)="editRoom(w, r)" aria-label="Edit room"><mat-icon>edit</mat-icon></button>
+                    <button mat-icon-button *appCan="P.ipd.manageBeds" (click)="deleteRoom(w, r)" aria-label="Delete room"><mat-icon>delete</mat-icon></button>
+                  </td></tr>
+              }</tbody>
+            </table>
+          }
           <div class="tab-actions">
+            <button mat-stroked-button *appCan="P.ipd.manageBeds" (click)="editRoom(w)"><mat-icon>meeting_room</mat-icon>Add room</button>
             <button mat-stroked-button *appCan="P.ipd.manageBeds" (click)="editBed(w)"><mat-icon>add</mat-icon>Add bed</button>
             <button mat-button *appCan="P.ipd.manageBeds" (click)="editWard(w)"><mat-icon>edit</mat-icon>Edit ward</button>
             <button mat-button class="danger" *appCan="P.ipd.manageBeds" (click)="deleteWard(w)"><mat-icon>delete</mat-icon>Delete ward</button>
@@ -295,6 +317,7 @@ export class WardsPage implements OnInit {
   protected readonly fmt = formatValue;
   protected readonly wards = signal<WardDto[]>([]);
   protected readonly beds = signal<Record<string, BedDto[]>>({});
+  protected readonly rooms = signal<Record<string, RoomDto[]>>({});
 
   ngOnInit(): void {
     this.reload();
@@ -306,6 +329,25 @@ export class WardsPage implements OnInit {
 
   protected loadBeds(w: WardDto): void {
     this.client.listBeds(w.id).subscribe((b) => this.beds.update((all) => ({ ...all, [w.id]: b })));
+    this.client.listRooms(w.id).subscribe((r) => this.rooms.update((all) => ({ ...all, [w.id]: r })));
+  }
+
+  protected editRoom(w: WardDto, r?: RoomDto): void {
+    if (r) { this.client.getRoomById(w.id, r.id).subscribe((fresh) => this.openRoom(w, fresh)); return; }
+    this.openRoom(w);
+  }
+
+  protected deleteRoom(w: WardDto, r: RoomDto): void {
+    this.dialogs.delete(`room ${r.roomNumber}`, () => this.client.deleteRoom(w.id, r.id), 'Move its beds to another room first.').subscribe(() => this.loadBeds(w));
+  }
+
+  private openRoom(w: WardDto, r?: RoomDto): void {
+    this.forms.open({
+      title: r ? `Room ${r.roomNumber}` : `Add room to ${w.name}`,
+      fields: r ? [...ROOM_FIELDS, { key: 'isActive', label: 'Active', type: 'checkbox' }] : ROOM_FIELDS,
+      value: r ? { ...r } : { roomType: 'General', capacity: 4, floor: w.floor },
+      submit: (v) => (r ? this.client.updateRoom(w.id, r.id, v as never) : this.client.createRoom(w.id, v as never)),
+    }).subscribe(() => { this.notify.success('Room saved.'); this.loadBeds(w); });
   }
 
   protected editWard(w?: WardDto): void {
@@ -336,8 +378,15 @@ export class WardsPage implements OnInit {
   }
 
   private openBed(w: WardDto, b?: BedDto): void {
+    // Rooms as they are now: another user may have added one since the ward was opened.
+    this.client.listRooms(w.id).subscribe((rooms) => this.openBedForm(w, rooms, b));
+  }
+
+  private openBedForm(w: WardDto, rooms: RoomDto[], b?: BedDto): void {
+    const options = rooms.filter((r) => r.id === b?.roomId || (r.isActive && r.bedCount < r.capacity)).map((r) => ({ value: r.id, label: `${r.roomNumber} · ${r.roomType} · ${r.bedCount} of ${r.capacity} beds` }));
     const fields: Field[] = [
       { key: 'bedNumber', label: 'Bed number', required: true, maxLength: 20 },
+      { key: 'roomId', label: 'Room', type: 'select', options, hint: 'Optional. Full rooms are not listed' },
       { key: 'dailyRateOverride', label: 'Daily rate (leave blank for ward rate)', type: 'money', min: 0 },
       { key: 'features', label: 'Features (e.g. oxygen, monitor)', maxLength: 200, wide: true },
     ];

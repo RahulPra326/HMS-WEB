@@ -6,6 +6,7 @@ import { PharmacyClient } from '../api/clients/pharmacy.client';
 import { InventoryClient } from '../api/clients/inventory.client';
 import { LaboratoryClient } from '../api/clients/laboratory.client';
 import { IPDClient } from '../api/clients/ipd.client';
+import { IdentityClient } from '../api/clients/identity.client';
 import { Option } from './form-dialog';
 
 /** Search functions for lookup fields (patients, doctors, medicines...). */
@@ -17,6 +18,20 @@ export class Lookups {
   private readonly inventory = inject(InventoryClient);
   private readonly lab = inject(LaboratoryClient);
   private readonly ipd = inject(IPDClient);
+  private readonly identity = inject(IdentityClient);
+
+  readonly user = (term: string): Observable<Option[]> =>
+    this.identity.listUsers({ search: term, pageSize: 10 }).pipe(
+      map((r) => r.items.map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName} · ${u.userName}` }))));
+
+  /** Active specializations; `current` stays selectable when it has been switched off since. */
+  specializations(current?: string | null): Observable<Option[]> {
+    return this.doctors.listSpecializations({ pageSize: 100, isActive: true, sortBy: 'name' }).pipe(map((r) => names(r.items, current)));
+  }
+
+  medicineCategories(current?: string | null): Observable<Option[]> {
+    return this.pharmacy.listMedicineCategories({ pageSize: 100, isActive: true, sortBy: 'name' }).pipe(map((r) => names(r.items, current)));
+  }
 
   readonly patient = (term: string): Observable<Option[]> =>
     this.patients.listPatients({ search: term, pageSize: 10, isActive: true }).pipe(
@@ -47,7 +62,13 @@ export class Lookups {
       map((beds) => beds
         .filter((b) => `${b.wardName} ${b.bedNumber} ${b.wardType}`.toLowerCase().includes(term.toLowerCase()))
         .slice(0, 20)
-        .map((b) => ({ value: b.id, label: `${b.wardName} · bed ${b.bedNumber} · ${b.wardType}` }))));
+        .map((b) => ({ value: b.id, label: `${b.wardName} · ${b.roomNumber ? 'room ' + b.roomNumber + ' · ' : ''}bed ${b.bedNumber} · ${b.wardType}` }))));
+}
+
+function names(items: { name: string }[], current?: string | null): Option[] {
+  const all = items.map((i) => i.name);
+  if (current && !all.includes(current)) all.unshift(current);
+  return all.map((n) => ({ value: n, label: n }));
 }
 
 /** Allowed values, mirroring the API validators. */
@@ -69,6 +90,7 @@ export const LISTS = {
   priority: ['Routine', 'Urgent'],
   admissionType: ['Elective', 'Emergency', 'Transfer'],
   wardType: ['General', 'SemiPrivate', 'Private', 'ICU', 'NICU', 'Maternity', 'Emergency', 'Isolation'],
+  roomType: ['General', 'SemiPrivate', 'Private', 'ICU', 'Isolation', 'Operation', 'Other'],
   genderPolicy: ['Mixed', 'Male', 'Female'],
   bedStatus: ['Available', 'Occupied', 'Cleaning', 'Maintenance', 'Reserved'],
   chargeType: ['Bed', 'Nursing', 'Procedure', 'Consumable', 'DoctorVisit', 'Medicine', 'Investigation', 'Other'],
@@ -85,5 +107,8 @@ export const LISTS = {
   invoiceType: ['OPD', 'IPD', 'Lab', 'Pharmacy', 'General'],
   paymentMethod: ['Cash', 'Card', 'UPI', 'BankTransfer', 'Insurance', 'Cheque'],
   itemCategory: ['Medicine', 'Consumable', 'Surgical', 'Equipment', 'Linen', 'Stationery', 'Other'],
+  equipmentStatus: ['Available', 'InUse', 'UnderMaintenance', 'Retired'],
+  maintenanceType: ['Preventive', 'Repair', 'Calibration', 'Inspection'],
+  maintenanceOutcome: ['Working', 'NeedsFollowUp', 'OutOfService'],
   channel: ['Email', 'Sms', 'InApp'],
 } as const;

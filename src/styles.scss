@@ -330,11 +330,28 @@ a.tile[href]:hover { transform: translateY(-2px); box-shadow: var(--hms-shadow-l
 
 .notify-error { --mat-snack-bar-container-color: #9b1c1c; }
 
+// ---------- Forms: file picker ----------
+.file-field { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; color: var(--mat-sys-on-surface-variant); }
+.file-field .form-error { flex-basis: 100%; margin: 0; }
+
 // ---------- Print: invoices and lab reports ----------
+.print-only { display: none; }
 @media print {
+  .print-only { display: block; }
+  .letterhead { display: flex; justify-content: space-between; gap: 24px; border-bottom: 2px solid #333; padding-bottom: 8px; margin-bottom: 12px; }
+  .letterhead h1 { margin: 0; font-size: 18pt; }
+  .letterhead h2 { margin: 0; font-size: 14pt; }
+  .letterhead p { margin: 2px 0 0; font-size: 9pt; }
   html { color-scheme: light !important; }
-  body { background: #fff; }
+  body { background: #fff !important; }
+  // The app scrolls inside a fixed-height frame; on paper it has to flow over as many pages as it needs.
+  html, body, .shell, .shell .mat-drawer-content { height: auto !important; overflow: visible !important; }
+  .shell { background: #fff !important; }
+  .table-scroll { overflow: visible; }
+  tr { break-inside: avoid; }
   .shell-nav, .shell-toolbar, .page-header .actions, .tab-actions, .row-actions, mat-paginator, .table-toolbar, .no-print { display: none !important; }
+  // The letterhead takes the place of the page title.
+  .content:has(app-print-header) app-page-header { display: none; }
   .content { padding: 0; }
   .mat-drawer-content { margin-left: 0 !important; }
   .panel, .detail-card, app-data-table { box-shadow: none; border: 0; }

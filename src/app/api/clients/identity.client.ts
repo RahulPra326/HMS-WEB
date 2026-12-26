@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../api-client';
 import { PagedResult } from '../api-types';
-import { AuthTokensDto, AuthenticatedUser, ChangePasswordRequest, ConfirmEmailRequest, CreateRoleRequest, CreateUserRequest, DisableTwoFactorRequest, EnableTwoFactorRequest, ForgotPasswordRequest, LoginRequest, LoginResultDto, PermissionDto, RecoveryCodesDto, RefreshTokenRequest, RegisterRequest, ResendConfirmationRequest, ResetPasswordRequest, RoleDto, SetUserRolesRequest, TwoFactorLoginRequest, TwoFactorSetupDto, UpdateRoleRequest, UpdateUserRequest, UserDto } from '../models/identity';
+import { AuditLogDto, AuthTokensDto, AuthenticatedUser, ChangePasswordRequest, ConfirmEmailRequest, CreateRoleRequest, CreateUserRequest, DisableTwoFactorRequest, EnableTwoFactorRequest, ForgotPasswordRequest, HospitalSettingsDto, LoginAttemptDto, LoginRequest, LoginResultDto, PermissionDto, RecoveryCodesDto, RefreshTokenRequest, RegisterRequest, ResendConfirmationRequest, ResetPasswordRequest, RoleDto, SetUserRolesRequest, TwoFactorLoginRequest, TwoFactorSetupDto, UpdateHospitalSettingsRequest, UpdateRoleRequest, UpdateUserRequest, UserDto } from '../models/identity';
 
 @Injectable({ providedIn: 'root' })
 export class IdentityClient {
@@ -152,5 +152,25 @@ export class IdentityClient {
   /** GET /api/v1/permissions */
   listPermissions(): Observable<PermissionDto[]> {
     return this.api.get<PermissionDto[]>(`/api/v1/permissions`);
+  }
+
+  /** GET /api/v1/settings/hospital - Hospital name, address and tax number, for invoices and the page header (any signed-in user) */
+  getHospitalSettings(): Observable<HospitalSettingsDto> {
+    return this.api.get<HospitalSettingsDto>(`/api/v1/settings/hospital`);
+  }
+
+  /** PUT /api/v1/settings/hospital */
+  updateHospitalSettings(body: UpdateHospitalSettingsRequest): Observable<HospitalSettingsDto> {
+    return this.api.put<HospitalSettingsDto>(`/api/v1/settings/hospital`, body);
+  }
+
+  /** GET /api/v1/audit-logs - Who changed what, who opened which medical record, and refused requests; newest first */
+  listAuditLogs(query: { pageNumber?: number; pageSize?: number; sortBy?: string; sortDirection?: string; search?: string; userId?: string; service?: string; entityId?: string; fromUtc?: string; toUtc?: string; failedOnly?: boolean } = {}): Observable<PagedResult<AuditLogDto>> {
+    return this.api.get<PagedResult<AuditLogDto>>(`/api/v1/audit-logs`, query);
+  }
+
+  /** GET /api/v1/login-attempts - Successful and failed sign-ins; newest first */
+  listLoginAttempts(query: { pageNumber?: number; pageSize?: number; sortBy?: string; sortDirection?: string; search?: string; succeeded?: boolean } = {}): Observable<PagedResult<LoginAttemptDto>> {
+    return this.api.get<PagedResult<LoginAttemptDto>>(`/api/v1/login-attempts`, query);
   }
 }

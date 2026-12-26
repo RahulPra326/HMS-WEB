@@ -1,6 +1,16 @@
 // Generated from the service's OpenAPI document by tools/generate-api.py. Do not edit by hand.
 import { PagedResult } from '../api-types';
 
+export interface CreateEmergencyContactRequest {
+  contactName: string;
+  relation: string;
+  phone: string;
+  alternatePhone: string | null;
+  address: string | null;
+  priority: number;
+  isLegalGuardian: boolean;
+}
+
 export interface CreateMedicalHistoryRequest {
   conditionName: string;
   diagnosisCode: string | null;
@@ -49,6 +59,21 @@ export interface CreatePatientRequest {
   emergencyContactRelation: string | null;
   insuranceProvider: string | null;
   insurancePolicyNumber: string | null;
+}
+
+export interface EmergencyContactDto {
+  id: string;
+  patientId: string;
+  contactName: string;
+  relation: string;
+  phone: string;
+  alternatePhone: string | null;
+  address: string | null;
+  priority: number;
+  isLegalGuardian: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+  rowVersion: string;
 }
 
 export interface MedicalHistoryDto {
@@ -127,6 +152,17 @@ export interface PatientDto {
   ageYears: number;
   createdAt: string;
   updatedAt: string | null;
+  rowVersion: string;
+}
+
+export interface UpdateEmergencyContactRequest {
+  contactName: string;
+  relation: string;
+  phone: string;
+  alternatePhone: string | null;
+  address: string | null;
+  priority: number;
+  isLegalGuardian: boolean;
   rowVersion: string;
 }
 

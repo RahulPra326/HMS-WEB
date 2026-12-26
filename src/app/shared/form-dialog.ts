@@ -20,7 +20,7 @@ export interface Option {
 export interface Field {
   key: string;
   label: string;
-  type?: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'time' | 'email' | 'tel' | 'password' | 'select' | 'multiselect' | 'checkbox' | 'lookup';
+  type?: 'text' | 'textarea' | 'number' | 'money' | 'date' | 'time' | 'email' | 'tel' | 'password' | 'select' | 'multiselect' | 'checkbox' | 'lookup' | 'file';
   required?: boolean;
   options?: readonly (string | Option)[];
   /** For 'lookup': search the server and return options; the label of the current value goes in lookupLabel. */
@@ -31,6 +31,9 @@ export interface Field {
   maxLength?: number;
   pattern?: RegExp;
   hint?: string;
+  /** For 'file': accepted types, e.g. ".pdf,.png". The value is the chosen File. */
+  accept?: string;
+  maxFileBytes?: number;
   /** Full row width (default for textarea). */
   wide?: boolean;
   /** Not sent to the server, not shown: kept from the original record (e.g. rowVersion). */
@@ -92,6 +95,14 @@ export interface FormDialogData<TResult> {
                   <mat-hint>{{ f.hint ?? 'Type to search' }}</mat-hint>
                   @if (form.controls[f.key].touched && form.controls[f.key].invalid) { <mat-error>{{ errorFor(f) }}</mat-error> }
                 </mat-form-field>
+              }
+              @case ('file') {
+                <div class="wide file-field">
+                  <button mat-stroked-button type="button" (click)="file.click()">{{ f.label }}</button>
+                  <span>{{ fileName(f) || f.hint }}</span>
+                  <input #file type="file" hidden [accept]="f.accept ?? ''" (change)="pickFile(f, file.files?.[0] ?? null)" />
+                  @if (form.controls[f.key].touched && form.controls[f.key].invalid) { <p class="form-error" role="alert">{{ errorFor(f) }}</p> }
+                </div>
               }
               @case ('textarea') {
                 <mat-form-field class="wide">
@@ -203,11 +214,23 @@ export class FormDialog implements OnInit {
     this.form.controls[f.key].setValue(option.value);
   }
 
+  protected pickFile(f: Field, file: File | null): void {
+    const control = this.form.controls[f.key];
+    control.setValue(file);
+    control.markAsTouched();
+    if (file && f.maxFileBytes && file.size > f.maxFileBytes) control.setErrors({ fileSize: true });
+  }
+
+  protected fileName(f: Field): string {
+    return (this.form.controls[f.key].value as File | null)?.name ?? '';
+  }
+
   protected errorFor(f: Field): string {
     const c = this.form.controls[f.key];
     const server = this.serverErrors()[f.key];
     if (server) return server;
-    if (c.hasError('required')) return f.type === 'lookup' ? 'Pick a value from the list' : 'Required';
+    if (c.hasError('fileSize')) return `The file is larger than ${Math.round((f.maxFileBytes ?? 0) / 1024 / 1024)} MB`;
+    if (c.hasError('required')) return f.type === 'file' ? 'Choose a file' : f.type === 'lookup' ? 'Pick a value from the list' : 'Required';
     if (c.hasError('min')) return `Must be at least ${f.min}`;
     if (c.hasError('max')) return `Must be at most ${f.max}`;
     if (c.hasError('maxlength')) return `At most ${f.maxLength} characters`;

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../api-client';
 import { PagedResult } from '../api-types';
-import { AdjustStockRequest, CreateItemRequest, CreatePurchaseOrderLineRequest, CreatePurchaseOrderRequest, CreateVendorRequest, GoodsReceiptDto, IssueStockRequest, ItemDto, PurchaseOrderDto, PurchaseOrderLineDto, ReceiveGoodsRequest, StockMovementDto, UpdateItemRequest, UpdatePurchaseOrderLineRequest, UpdatePurchaseOrderRequest, UpdateVendorRequest, VendorDto } from '../models/inventory';
+import { AdjustStockRequest, CreateEquipmentMaintenanceRequest, CreateEquipmentRequest, CreateItemRequest, CreatePurchaseOrderLineRequest, CreatePurchaseOrderRequest, CreateVendorRequest, EquipmentDto, EquipmentMaintenanceDto, GoodsReceiptDto, IssueStockRequest, ItemDto, PurchaseOrderDto, PurchaseOrderLineDto, ReceiveGoodsRequest, StockMovementDto, UpdateEquipmentMaintenanceRequest, UpdateEquipmentRequest, UpdateItemRequest, UpdatePurchaseOrderLineRequest, UpdatePurchaseOrderRequest, UpdateVendorRequest, VendorDto } from '../models/inventory';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryClient {
@@ -127,6 +127,56 @@ export class InventoryClient {
   /** GET /api/v1/items/{itemId}/movements/{id} */
   getStockMovementById(itemId: string, id: string): Observable<StockMovementDto> {
     return this.api.get<StockMovementDto>(`/api/v1/items/${encodeURIComponent(itemId)}/movements/${encodeURIComponent(id)}`);
+  }
+
+  /** GET /api/v1/equipment - List equipment records (paged, searchable, sortable) */
+  listEquipmentAssets(query: { pageNumber?: number; pageSize?: number; sortBy?: string; sortDirection?: string; search?: string; status?: string; category?: string } = {}): Observable<PagedResult<EquipmentDto>> {
+    return this.api.get<PagedResult<EquipmentDto>>(`/api/v1/equipment`, query);
+  }
+
+  /** POST /api/v1/equipment */
+  createEquipment(body: CreateEquipmentRequest): Observable<EquipmentDto> {
+    return this.api.post<EquipmentDto>(`/api/v1/equipment`, body);
+  }
+
+  /** GET /api/v1/equipment/{id} */
+  getEquipmentById(id: string): Observable<EquipmentDto> {
+    return this.api.get<EquipmentDto>(`/api/v1/equipment/${encodeURIComponent(id)}`);
+  }
+
+  /** PUT /api/v1/equipment/{id} - Update an equipment (send the rowVersion you read) */
+  updateEquipment(id: string, body: UpdateEquipmentRequest): Observable<EquipmentDto> {
+    return this.api.put<EquipmentDto>(`/api/v1/equipment/${encodeURIComponent(id)}`, body);
+  }
+
+  /** DELETE /api/v1/equipment/{id} - Soft-delete an equipment */
+  deleteEquipment(id: string): Observable<void> {
+    return this.api.delete<void>(`/api/v1/equipment/${encodeURIComponent(id)}`);
+  }
+
+  /** GET /api/v1/equipment/{equipmentId}/maintenance */
+  listEquipmentMaintenances(equipmentId: string): Observable<EquipmentMaintenanceDto[]> {
+    return this.api.get<EquipmentMaintenanceDto[]>(`/api/v1/equipment/${encodeURIComponent(equipmentId)}/maintenance`);
+  }
+
+  /** POST /api/v1/equipment/{equipmentId}/maintenance */
+  createEquipmentMaintenance(equipmentId: string, body: CreateEquipmentMaintenanceRequest): Observable<EquipmentMaintenanceDto> {
+    return this.api.post<EquipmentMaintenanceDto>(`/api/v1/equipment/${encodeURIComponent(equipmentId)}/maintenance`, body);
+  }
+
+  /** GET /api/v1/equipment/{equipmentId}/maintenance/{id} */
+  getEquipmentMaintenanceById(equipmentId: string, id: string): Observable<EquipmentMaintenanceDto> {
+    return this.api.get<EquipmentMaintenanceDto>(`/api/v1/equipment/${encodeURIComponent(equipmentId)}/maintenance/${encodeURIComponent(id)}`);
+  }
+
+  /** PUT /api/v1/equipment/{equipmentId}/maintenance/{id} - Update a maintenance record (send the rowVersion you read) */
+  updateEquipmentMaintenance(equipmentId: string, id: string, body: UpdateEquipmentMaintenanceRequest): Observable<EquipmentMaintenanceDto> {
+    return this.api.put<EquipmentMaintenanceDto>(`/api/v1/equipment/${encodeURIComponent(equipmentId)}/maintenance/${encodeURIComponent(id)}`, body);
+  }
+
+  /** DELETE /api/v1/equipment/{equipmentId}/maintenance/{id} - Soft-delete a maintenance record */
+  deleteEquipmentMaintenance(equipmentId: string, id: string): Observable<void> {
+    return this.api.delete<void>(`/api/v1/equipment/${encodeURIComponent(equipmentId)}/maintenance/${encodeURIComponent(id)}`);
   }
 
   /** POST /api/v1/purchase-orders/{id}/submit */

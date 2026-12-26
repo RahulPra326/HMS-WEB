@@ -43,9 +43,10 @@ const ITEM_FIELDS: Field[] = [
 
 @Component({
   selector: 'app-inventory',
-  imports: [MatTabsModule, MatButtonModule, MatIconModule, MatMenuModule, DataTable, PageHeader, CanDirective],
+  imports: [MatTabsModule, MatButtonModule, MatIconModule, MatMenuModule, DataTable, PageHeader, CanDirective, RouterLink],
   template: `
     <app-page-header title="Inventory & purchasing">
+      <a mat-stroked-button routerLink="/inventory/equipment"><mat-icon>precision_manufacturing</mat-icon>Equipment</a>
       <button mat-flat-button *appCan="P.inventory.write" (click)="newOrder()"><mat-icon>add_shopping_cart</mat-icon>New purchase order</button>
     </app-page-header>
     <mat-tab-group animationDuration="0">

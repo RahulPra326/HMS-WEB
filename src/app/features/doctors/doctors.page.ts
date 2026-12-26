@@ -7,7 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Observable, map } from 'rxjs';
+import { Observable, forkJoin, map } from 'rxjs';
 import { DoctorClient } from '../../api/clients/doctor.client';
 import { DepartmentDto, DoctorAvailabilityDto, DoctorDto, DoctorLeaveDto, DoctorScheduleDto } from '../../api/models/doctor';
 import { Column, DataTable, ListQuery } from '../../shared/data-table';
@@ -15,7 +15,9 @@ import { Field, FormDialogService, Option } from '../../shared/form-dialog';
 import { CanDirective, PageHeader, StatusChip, formatValue, today } from '../../shared/ui';
 import { DialogService } from '../../shared/dialogs';
 import { NotifyService } from '../../shared/notify.service';
-import { LISTS } from '../../shared/lookups';
+import { LISTS, Lookups } from '../../shared/lookups';
+import { MasterList, specializationSource } from '../../shared/master-list';
+import { AuthService } from '../../core/auth/auth.service';
 import { P } from '../../core/auth/permissions';
 
 const DEPARTMENT_FIELDS: Field[] = [
@@ -39,13 +41,20 @@ const LEAVE_FIELDS: Field[] = [
   { key: 'reason', label: 'Reason', type: 'textarea', maxLength: 500 },
 ];
 
-function doctorFields(departments: Option[]): Field[] {
+interface DoctorFormLists {
+  departments: Option[];
+  specializations: Option[];
+  /** Present only for people who may look up user accounts. */
+  user?: Field['lookup'];
+}
+
+function doctorFields({ departments, specializations, user }: DoctorFormLists): Field[] {
   return [
     { key: 'firstName', label: 'First name', required: true, maxLength: 100 },
     { key: 'lastName', label: 'Last name', required: true, maxLength: 100 },
     { key: 'gender', label: 'Gender', type: 'select', options: LISTS.staffGender, required: true },
     { key: 'departmentId', label: 'Department', type: 'select', options: departments, required: true },
-    { key: 'specialization', label: 'Specialization', required: true, maxLength: 100 },
+    { key: 'specialization', label: 'Specialization', type: 'select', options: specializations, required: true, hint: 'The list is kept under Settings' },
     { key: 'qualification', label: 'Qualification', required: true, maxLength: 200 },
     { key: 'registrationNumber', label: 'Medical council reg. no.', required: true, maxLength: 50 },
     { key: 'experienceYears', label: 'Experience (years)', type: 'number', min: 0, max: 70 },
@@ -55,13 +64,14 @@ function doctorFields(departments: Option[]): Field[] {
     { key: 'followUpFee', label: 'Follow-up fee', type: 'money', min: 0 },
     { key: 'slotMinutes', label: 'Slot length (minutes)', type: 'number', required: true, min: 5, max: 120 },
     { key: 'languages', label: 'Languages', maxLength: 200 },
+    ...(user ? [{ key: 'userId', label: 'Login account', type: 'lookup', lookup: user, wide: true, hint: 'Links the doctor to a user, for their own queue and alerts. Type a name to search.' } satisfies Field] : []),
     { key: 'bio', label: 'Profile', type: 'textarea', maxLength: 2000 },
   ];
 }
 
 @Component({
   selector: 'app-doctors',
-  imports: [MatTabsModule, MatButtonModule, MatIconModule, DataTable, PageHeader, CanDirective],
+  imports: [MatTabsModule, MatButtonModule, MatIconModule, DataTable, PageHeader, CanDirective, MasterList],
   template: `
     <app-page-header title="Doctors & departments" />
     <mat-tab-group animationDuration="0">
@@ -78,6 +88,7 @@ function doctorFields(departments: Option[]): Field[] {
           </ng-template>
         </app-data-table>
       </mat-tab>
+      <mat-tab label="Specializations"><ng-template matTabContent><app-master-list [source]="specializations" /></ng-template></mat-tab>
     </mat-tab-group>
   `,
 })
@@ -87,6 +98,8 @@ export class DoctorsPage {
   private readonly notify = inject(NotifyService);
   private readonly dialogs = inject(DialogService);
   private readonly router = inject(Router);
+  private readonly formLists = doctorFormLists();
+  protected readonly specializations = specializationSource(this.client);
   protected readonly P = P;
   protected readonly refresh = signal(0);
 
@@ -104,10 +117,10 @@ export class DoctorsPage {
   protected readonly openDoctor = (d: DoctorDto) => void this.router.navigate(['/doctors', d.id]);
 
   protected addDoctor(): void {
-    departmentOptions(this.client).subscribe((departments) =>
+    this.formLists().subscribe((lists) =>
       this.forms.open({
         title: 'Add doctor',
-        fields: doctorFields(departments),
+        fields: doctorFields(lists),
         value: { slotMinutes: 15 },
         submit: (v) => this.client.createDoctor(v as never),
       }, '860px').subscribe((d) => { this.notify.success(`Added Dr ${d.fullName}.`); void this.router.navigate(['/doctors', d.id]); }));
@@ -134,6 +147,15 @@ export class DoctorsPage {
   }
 }
 
+/** Loads what the doctor form picks from. Call where inject() works. */
+function doctorFormLists(): (current?: string) => Observable<DoctorFormLists> {
+  const client = inject(DoctorClient);
+  const lookups = inject(Lookups);
+  const auth = inject(AuthService);
+  return (current) => forkJoin({ departments: departmentOptions(client), specializations: lookups.specializations(current) })
+    .pipe(map((lists) => ({ ...lists, user: auth.hasPermission(P.users.read) ? lookups.user : undefined })));
+}
+
 export function departmentOptions(client: DoctorClient): Observable<Option[]> {
   return client.listDepartments({ pageSize: 100, isActive: true }).pipe(map((r) => r.items.map((d) => ({ value: d.id, label: d.name }))));
 }
@@ -143,7 +165,7 @@ export function departmentOptions(client: DoctorClient): Observable<Option[]> {
   imports: [MatTabsModule, MatButtonModule, MatIconModule, MatCardModule, MatFormFieldModule, MatInputModule, FormsModule, DataTable, PageHeader, CanDirective],
   template: `
     @if (doctor(); as d) {
-      <app-page-header [title]="'Dr ' + d.fullName" [subtitle]="d.specialization + ' · ' + d.departmentName + ' · ' + d.doctorCode">
+      <app-page-header [title]="d.fullName" [subtitle]="d.specialization + ' · ' + d.departmentName + ' · ' + d.doctorCode">
         <button mat-stroked-button *appCan="P.doctors.write" (click)="edit(d)"><mat-icon>edit</mat-icon>Edit</button>
         <button mat-stroked-button class="danger" *appCan="P.doctors.write" (click)="remove(d)"><mat-icon>delete</mat-icon>Delete</button>
       </app-page-header>
@@ -187,6 +209,7 @@ export class DoctorDetailPage implements OnInit {
   private readonly dialogs = inject(DialogService);
   private readonly notify = inject(NotifyService);
   private readonly router = inject(Router);
+  private readonly formLists = doctorFormLists();
   readonly id = input.required<string>();
   protected readonly P = P;
   protected readonly doctor = signal<DoctorDto | null>(null);
@@ -216,10 +239,10 @@ export class DoctorDetailPage implements OnInit {
   }
 
   protected edit(d: DoctorDto): void {
-    departmentOptions(this.client).subscribe((departments) =>
+    this.formLists(d.specialization).subscribe((lists) =>
       this.forms.open({
         title: 'Edit doctor',
-        fields: [...doctorFields(departments), { key: 'isActive', label: 'Active', type: 'checkbox' }],
+        fields: [...doctorFields(lists).map((f) => (f.key === 'userId' && d.userId ? { ...f, lookupLabel: 'Linked (type to change)' } : f)), { key: 'isActive', label: 'Active', type: 'checkbox' }],
         value: { ...d },
         submit: (v) => this.client.updateDoctor(d.id, v as never),
       }, '860px').subscribe((updated) => { this.doctor.set(updated); this.notify.success('Doctor updated.'); }));

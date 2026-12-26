@@ -18,6 +18,8 @@ import { NotifyService } from '../../shared/notify.service';
 import { DetailsDialogService } from '../../shared/details-dialog';
 import { LISTS, Lookups } from '../../shared/lookups';
 import { P } from '../../core/auth/permissions';
+import { HospitalSettingsService } from '../../core/config/hospital-settings.service';
+import { PrintHeader } from '../../shared/print-header';
 import { ApiProblem } from '../../api/api-types';
 
 @Component({
@@ -213,7 +215,7 @@ export class BillingPage {
 
 @Component({
   selector: 'app-invoice',
-  imports: [MatButtonModule, MatIconModule, MatCardModule, RouterLink, PageHeader, StatusChip, CanDirective],
+  imports: [MatButtonModule, MatIconModule, MatCardModule, RouterLink, PageHeader, StatusChip, CanDirective, PrintHeader],
   template: `
     @if (details(); as d) {
       <app-page-header [title]="'Invoice ' + d.invoice.invoiceNumber" [subtitle]="d.invoice.patientName + ' · ' + d.invoice.invoiceType + ' · ' + fmt(d.invoice.invoiceDate, 'date')">
@@ -227,6 +229,7 @@ export class BillingPage {
         }
         <button mat-stroked-button (click)="print()"><mat-icon>print</mat-icon>Print</button>
       </app-page-header>
+      <app-print-header title="Invoice" [facts]="printFacts(d)" />
       <mat-card class="detail-card printable">
         <table class="simple-table">
           <thead><tr><th>Date</th><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">GST</th><th class="num">Amount</th></tr></thead>
@@ -252,7 +255,8 @@ export class BillingPage {
           <tr><td>{{ p.receiptNumber }}</td><td>{{ fmt(p.paidAt, 'datetime') }}</td><td>{{ p.method }}</td><td>{{ p.reference ?? '' }}</td><td class="num">{{ fmt(p.amount, 'money') }}</td></tr>
         } @empty { <tr><td colspan="5" class="empty">No payments yet.</td></tr> }</tbody>
       </table>
-      <p><a routerLink="/billing">Back to billing</a></p>
+      @if (hospital.settings()?.invoiceFooter; as footer) { <p class="print-only pre">{{ footer }}</p> }
+      <p class="no-print"><a routerLink="/billing">Back to billing</a></p>
     }
   `,
 })
@@ -265,6 +269,7 @@ export class InvoicePage implements OnInit {
   protected readonly P = P;
   protected readonly fmt = formatValue;
   protected readonly details = signal<InvoiceDetailsDto | null>(null);
+  protected readonly hospital = inject(HospitalSettingsService);
 
   ngOnInit(): void {
     this.reload();
@@ -318,6 +323,11 @@ export class InvoicePage implements OnInit {
         { label: 'GST %', key: 'taxPercent', type: 'number' }, { label: 'GST', key: 'taxAmount', type: 'money' }, { label: 'Amount', key: 'amount', type: 'money' },
       ],
     }, '560px');
+  }
+
+  protected printFacts(d: InvoiceDetailsDto): [string, string][] {
+    const i = d.invoice;
+    return [['Invoice no.', i.invoiceNumber], ['Date', formatValue(i.invoiceDate, 'date')], ['Patient', i.patientName], ['Type', i.invoiceType], ['Status', i.status]];
   }
 
   protected print(): void {

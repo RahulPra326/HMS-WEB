@@ -17,6 +17,7 @@ import { DialogService } from '../../shared/dialogs';
 import { NotifyService } from '../../shared/notify.service';
 import { LISTS, Lookups } from '../../shared/lookups';
 import { P } from '../../core/auth/permissions';
+import { PrintHeader } from '../../shared/print-header';
 import { ApiProblem } from '../../api/api-types';
 
 const TEST_FIELDS: Field[] = [
@@ -138,7 +139,7 @@ export class LaboratoryPage {
 
 @Component({
   selector: 'app-lab-order',
-  imports: [MatButtonModule, MatIconModule, MatCardModule, RouterLink, PageHeader, StatusChip, CanDirective],
+  imports: [MatButtonModule, MatIconModule, MatCardModule, RouterLink, PageHeader, StatusChip, CanDirective, PrintHeader],
   template: `
     @if (order(); as o) {
       <app-page-header [title]="o.patientName" [subtitle]="o.labOrderNumber + ' · ' + o.sourceType + ' · ordered ' + fmt(o.orderedAt, 'datetime')">
@@ -150,6 +151,7 @@ export class LaboratoryPage {
         @if (o.status === 'Completed') { <button mat-stroked-button (click)="print()"><mat-icon>print</mat-icon>Print report</button> }
         @if (o.status !== 'Completed' && o.status !== 'Cancelled') { <button mat-button class="danger" *appCan="P.lab.write" (click)="cancel(o)">Cancel</button> }
       </app-page-header>
+      <app-print-header title="Laboratory report" [facts]="printFacts(o)" />
       @if (o.clinicalNotes) { <p class="muted">Clinical notes: {{ o.clinicalNotes }}</p> }
       <table class="simple-table printable">
         <thead><tr><th>Test</th><th>Sample</th><th>Result</th><th>Unit</th><th>Reference range</th><th>Flag</th><th>Remarks</th><th></th></tr></thead>
@@ -167,7 +169,7 @@ export class LaboratoryPage {
           }
         </tbody>
       </table>
-      @if (o.status === 'Completed') { <p class="muted">Approved {{ fmt(o.completedAt, 'datetime') }}. A second person must approve: the one who entered results cannot.</p> }
+      @if (o.status === 'Completed') { <p class="muted print-only">Approved {{ fmt(o.completedAt, 'datetime') }}</p><p class="muted no-print">Approved {{ fmt(o.completedAt, 'datetime') }}. A second person must approve: the one who entered results cannot.</p> }
       <p><a routerLink="/laboratory">Back to orders</a></p>
     }
   `,
@@ -231,6 +233,10 @@ export class LabOrderPage implements OnInit {
   protected cancel(o: LabOrderDto): void {
     this.dialogs.reason({ title: 'Cancel lab order?', message: o.labOrderNumber, reasonLabel: 'Reason', confirmText: 'Cancel order', danger: true })
       .subscribe((reason) => reason && this.act(this.client.cancelLabOrder(o.id, { reason }), 'Order cancelled.'));
+  }
+
+  protected printFacts(o: LabOrderDto): [string, string][] {
+    return [['Order no.', o.labOrderNumber], ['Patient', o.patientName], ['Ordered', formatValue(o.orderedAt, 'datetime')], ['Reported', formatValue(o.completedAt, 'datetime')]];
   }
 
   protected print(): void {

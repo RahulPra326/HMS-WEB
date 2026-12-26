@@ -1,10 +1,14 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, map, of, shareReplay, tap, catchError } from 'rxjs';
+import { Observable, finalize, map, of, shareReplay, tap, catchError, retry, throwError, timer } from 'rxjs';
+import { ApiProblem } from '../../api/api-types';
 import { IdentityClient } from '../../api/clients/identity.client';
 import { AuthTokensDto, AuthenticatedUser } from '../../api/models/identity';
 
 const REFRESH_KEY = 'hms.rt';
+const REFRESH_RETRIES = 3;
+/** Too many requests, or a gateway without a service behind it for the moment. */
+const TRANSIENT = new Set([429, 502, 503, 504]);
 
 export type LoginOutcome =
   | { kind: 'signedIn' }
@@ -73,6 +77,8 @@ export class AuthService {
       return of(false);
     }
     this.refreshInFlight ??= this.identity.refresh({ refreshToken }).pipe(
+      // A busy or restarting server is no reason to sign the user out.
+      retry({ count: REFRESH_RETRIES, delay: (e: unknown, attempt) => (e instanceof ApiProblem && TRANSIENT.has(e.status) ? timer(attempt * 2_000) : throwError(() => e)) }),
       map((tokens) => {
         this.startSession(tokens);
         return true;

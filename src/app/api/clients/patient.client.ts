@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../api-client';
 import { PagedResult } from '../api-types';
-import { CreateMedicalHistoryRequest, CreatePatientAllergyRequest, CreatePatientDocumentRequest, CreatePatientRequest, MedicalHistoryDto, PatientAllergyDto, PatientClinicalSummary, PatientDocumentDto, PatientDto, UpdateMedicalHistoryRequest, UpdatePatientAllergyRequest, UpdatePatientRequest } from '../models/patient';
+import { CreateEmergencyContactRequest, CreateMedicalHistoryRequest, CreatePatientAllergyRequest, CreatePatientDocumentRequest, CreatePatientRequest, EmergencyContactDto, MedicalHistoryDto, PatientAllergyDto, PatientClinicalSummary, PatientDocumentDto, PatientDto, UpdateEmergencyContactRequest, UpdateMedicalHistoryRequest, UpdatePatientAllergyRequest, UpdatePatientRequest } from '../models/patient';
 
 @Injectable({ providedIn: 'root' })
 export class PatientClient {
@@ -104,6 +104,31 @@ export class PatientClient {
     return this.api.delete<void>(`/api/v1/patients/${encodeURIComponent(patientId)}/documents/${encodeURIComponent(id)}`);
   }
 
+  /** GET /api/v1/patients/{patientId}/emergency-contacts */
+  listEmergencyContacts(patientId: string): Observable<EmergencyContactDto[]> {
+    return this.api.get<EmergencyContactDto[]>(`/api/v1/patients/${encodeURIComponent(patientId)}/emergency-contacts`);
+  }
+
+  /** POST /api/v1/patients/{patientId}/emergency-contacts */
+  createEmergencyContact(patientId: string, body: CreateEmergencyContactRequest): Observable<EmergencyContactDto> {
+    return this.api.post<EmergencyContactDto>(`/api/v1/patients/${encodeURIComponent(patientId)}/emergency-contacts`, body);
+  }
+
+  /** GET /api/v1/patients/{patientId}/emergency-contacts/{id} */
+  getEmergencyContactById(patientId: string, id: string): Observable<EmergencyContactDto> {
+    return this.api.get<EmergencyContactDto>(`/api/v1/patients/${encodeURIComponent(patientId)}/emergency-contacts/${encodeURIComponent(id)}`);
+  }
+
+  /** PUT /api/v1/patients/{patientId}/emergency-contacts/{id} - Update an emergency contact (send the rowVersion you read) */
+  updateEmergencyContact(patientId: string, id: string, body: UpdateEmergencyContactRequest): Observable<EmergencyContactDto> {
+    return this.api.put<EmergencyContactDto>(`/api/v1/patients/${encodeURIComponent(patientId)}/emergency-contacts/${encodeURIComponent(id)}`, body);
+  }
+
+  /** DELETE /api/v1/patients/{patientId}/emergency-contacts/{id} - Soft-delete an emergency contact */
+  deleteEmergencyContact(patientId: string, id: string): Observable<void> {
+    return this.api.delete<void>(`/api/v1/patients/${encodeURIComponent(patientId)}/emergency-contacts/${encodeURIComponent(id)}`);
+  }
+
   /** GET /api/v1/patients/me - The signed-in patient's own record (patient portal) */
   getMyPatientRecord(): Observable<PatientDto> {
     return this.api.get<PatientDto>(`/api/v1/patients/me`);
@@ -112,5 +137,15 @@ export class PatientClient {
   /** GET /api/v1/patients/{id}/clinical-summary - Demographics, allergies and medical history in one call (used by OPD and IPD) */
   getPatientClinicalSummary(id: string): Observable<PatientClinicalSummary> {
     return this.api.get<PatientClinicalSummary>(`/api/v1/patients/${encodeURIComponent(id)}/clinical-summary`);
+  }
+
+  /** POST /api/v1/patients/{patientId}/documents/upload - Upload a PDF, JPEG or PNG (8 MB at most) as multipart/form-data: file, documentType, title */
+  uploadPatientDocument(patientId: string, body: FormData): Observable<PatientDocumentDto> {
+    return this.api.post<PatientDocumentDto>(`/api/v1/patients/${encodeURIComponent(patientId)}/documents/upload`, body);
+  }
+
+  /** GET /api/v1/patients/{patientId}/documents/{id}/content - Download the uploaded file */
+  downloadPatientDocument(patientId: string, id: string): Observable<Blob> {
+    return this.api.download(`/api/v1/patients/${encodeURIComponent(patientId)}/documents/${encodeURIComponent(id)}/content`);
   }
 }

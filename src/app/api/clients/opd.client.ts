@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../api-client';
 import { PagedResult } from '../api-types';
-import { CancelVisitRequest, ConsultationNotesRequest, CreatePrescriptionItemRequest, CreateVisitLabTestRequest, PrescriptionItemDto, RecordVitalsRequest, UpdatePrescriptionItemRequest, VisitDto, VisitLabTestDto, WalkInVisitRequest } from '../models/opd';
+import { CancelVisitRequest, ConsultationNotesRequest, CreatePrescriptionItemRequest, CreateVisitLabTestRequest, FollowUpDto, PrescriptionItemDto, RecordVitalsRequest, UpdatePrescriptionItemRequest, VisitDto, VisitLabTestDto, WalkInVisitRequest } from '../models/opd';
 
 @Injectable({ providedIn: 'root' })
 export class OPDClient {
@@ -72,6 +72,11 @@ export class OPDClient {
   /** GET /api/v1/visits/queue - Waiting and in-progress visits in token order (doctors default to their own queue, today) */
   getOpdQueue(query: { doctorId?: string; date?: string } = {}): Observable<VisitDto[]> {
     return this.api.get<VisitDto[]>(`/api/v1/visits/queue`, query);
+  }
+
+  /** GET /api/v1/visits/follow-ups - Patients asked to come back in the range who have not returned to the doctor yet (?includeReturned=true for all) */
+  getFollowUps(query: { from?: string; to?: string; doctorId?: string; includeReturned?: boolean } = {}): Observable<FollowUpDto[]> {
+    return this.api.get<FollowUpDto[]>(`/api/v1/visits/follow-ups`, query);
   }
 
   /** PUT /api/v1/visits/{id}/vitals */

@@ -33,6 +33,11 @@ export class ApiClient {
     return this.unwrap(this.http.delete<ApiResponse<T>>(this.url(path), { params: toParams(query) }));
   }
 
+  /** Fetches a file; the body is the file itself, not the usual envelope. */
+  download(path: string): Observable<Blob> {
+    return this.http.get(this.url(path), { responseType: 'blob' }).pipe(catchError((error: unknown) => throwError(() => toProblem(error))));
+  }
+
   url(path: string): string {
     return this.config.apiBaseUrl + path;
   }

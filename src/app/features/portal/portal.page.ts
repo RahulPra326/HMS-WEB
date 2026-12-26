@@ -30,13 +30,13 @@ import { AuthService } from '../../core/auth/auth.service';
         <mat-card>
           <mat-card-header>
             <mat-card-title>{{ fmt(a.appointmentDate, 'date') }} at {{ a.startTime.slice(0, 5) }}</mat-card-title>
-            <mat-card-subtitle>Dr {{ a.doctorName }} · {{ a.departmentName }}</mat-card-subtitle>
+            <mat-card-subtitle>{{ a.doctorName }} · {{ a.departmentName }}</mat-card-subtitle>
           </mat-card-header>
           <mat-card-content>
             <p>Token {{ a.tokenNumber }} · {{ a.appointmentNumber }} <app-status [value]="a.status" /></p>
             @if (a.roomNumber) { <p>Room {{ a.roomNumber }}</p> }
           </mat-card-content>
-          @if (a.status === 'Booked') {
+          @if (a.status === 'Scheduled') {
             <mat-card-actions><button mat-button class="danger" (click)="cancel(a)">Cancel</button></mat-card-actions>
           }
         </mat-card>
@@ -46,7 +46,7 @@ import { AuthService } from '../../core/auth/auth.service';
     <table class="simple-table">
       <thead><tr><th>Date</th><th>Doctor</th><th>Status</th></tr></thead>
       <tbody>@for (a of past(); track a.id) {
-        <tr><td>{{ fmt(a.appointmentDate, 'date') }}</td><td>Dr {{ a.doctorName }}</td><td><app-status [value]="a.status" /></td></tr>
+        <tr><td>{{ fmt(a.appointmentDate, 'date') }}</td><td>{{ a.doctorName }}</td><td><app-status [value]="a.status" /></td></tr>
       } @empty { <tr><td colspan="3" class="empty">No past visits.</td></tr> }</tbody>
     </table>
     @if (me(); as p) {
@@ -82,8 +82,8 @@ export class PortalPage implements OnInit {
   private load(): void {
     this.appointments.getMyAppointments({ pageSize: 100, sortBy: 'AppointmentDate', sortDirection: 'desc' }).subscribe((page) => {
       const t = today();
-      this.upcoming.set(page.items.filter((a) => a.appointmentDate >= t && a.status === 'Booked').reverse());
-      this.past.set(page.items.filter((a) => a.appointmentDate < t || a.status !== 'Booked'));
+      this.upcoming.set(page.items.filter((a) => a.appointmentDate >= t && a.status === 'Scheduled').reverse());
+      this.past.set(page.items.filter((a) => a.appointmentDate < t || a.status !== 'Scheduled'));
     });
   }
 

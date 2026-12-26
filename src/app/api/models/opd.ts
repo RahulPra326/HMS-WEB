@@ -34,6 +34,19 @@ export interface CreateVisitLabTestRequest {
   notes: string | null;
 }
 
+export interface FollowUpDto {
+  visitId: string;
+  visitNumber: string;
+  patientId: string;
+  patientName: string;
+  doctorId: string;
+  doctorName: string;
+  visitDate: string;
+  followUpDate: string;
+  returnedOn: string | null;
+  isOverdue: boolean;
+}
+
 export interface PrescriptionItemDto {
   id: string;
   visitId: string;

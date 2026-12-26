@@ -41,6 +41,11 @@ export interface CreateDoctorScheduleRequest {
   maxPatients: number | null;
 }
 
+export interface CreateSpecializationRequest {
+  name: string;
+  description: string | null;
+}
+
 export interface DepartmentDto {
   id: string;
   code: string;
@@ -129,6 +134,17 @@ export interface SlotDto {
   maxPatients: number | null;
 }
 
+export interface SpecializationDto {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  doctorCount: number;
+  createdAt: string;
+  updatedAt: string | null;
+  rowVersion: string;
+}
+
 export interface UpdateDepartmentRequest {
   code: string;
   name: string;
@@ -172,6 +188,13 @@ export interface UpdateDoctorScheduleRequest {
   endTime: string;
   roomNumber: string | null;
   maxPatients: number | null;
+  isActive: boolean;
+  rowVersion: string;
+}
+
+export interface UpdateSpecializationRequest {
+  name: string;
+  description: string | null;
   isActive: boolean;
   rowVersion: string;
 }

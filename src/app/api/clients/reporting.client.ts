@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../api-client';
 import { PagedResult } from '../api-types';
-import { AppointmentsByDoctorReportDto, DashboardDto, LabTurnaroundReportDto, OccupancyReportDto, RevenueReportDto } from '../models/reporting';
+import { AppointmentsByDoctorReportDto, DashboardDto, DoctorPerformanceReportDto, LabTurnaroundReportDto, OccupancyReportDto, PatientReportDto, RevenueReportDto } from '../models/reporting';
 
 @Injectable({ providedIn: 'root' })
 export class ReportingClient {
@@ -27,6 +27,16 @@ export class ReportingClient {
   /** GET /api/v1/reports/occupancy - Inpatients by ward now, daily census, admissions, discharges and average length of stay */
   getOccupancyReport(query: { from?: string; to?: string } = {}): Observable<OccupancyReportDto> {
     return this.api.get<OccupancyReportDto>(`/api/v1/reports/occupancy`, query);
+  }
+
+  /** GET /api/v1/reports/patients - New, seen and returning patients, consultations and admissions, in total and per day */
+  getPatientReport(query: { from?: string; to?: string } = {}): Observable<PatientReportDto> {
+    return this.api.get<PatientReportDto>(`/api/v1/reports/patients`, query);
+  }
+
+  /** GET /api/v1/reports/doctor-performance - Consultations, patients, walk-ins, no-shows and waiting time per doctor; revenue only with the financial-reports permission */
+  getDoctorPerformanceReport(query: { from?: string; to?: string } = {}): Observable<DoctorPerformanceReportDto> {
+    return this.api.get<DoctorPerformanceReportDto>(`/api/v1/reports/doctor-performance`, query);
   }
 
   /** GET /api/v1/reports/lab-turnaround - Order-to-report hours: average, median and 90th percentile, and per day */

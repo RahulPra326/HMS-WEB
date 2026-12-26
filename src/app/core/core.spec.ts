@@ -111,6 +111,23 @@ describe('HMS core', () => {
       expect(auth.isAuthenticated()).toBe(true);
     });
 
+    it('keeps the session when the server is busy during a refresh', async () => {
+      vi.useFakeTimers();
+      try {
+        const auth = TestBed.inject(AuthService);
+        sessionStorage.setItem('hms.rt', 'old');
+        const result = firstValueFrom(auth.refresh());
+        http.expectOne('/api/v1/auth/refresh').flush(null, { status: 429, statusText: 'Too Many Requests' });
+        expect(sessionStorage.getItem('hms.rt')).toBe('old');
+        await vi.advanceTimersByTimeAsync(2_000);
+        http.expectOne('/api/v1/auth/refresh').flush(ok(tokens(['patients.read'], 'new')));
+        expect(await result).toBe(true);
+        expect(sessionStorage.getItem('hms.rt')).toBe('new');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('shares one refresh call between concurrent callers and rotates the stored token', async () => {
       sessionStorage.setItem('hms.rt', 'old');
       const auth = TestBed.inject(AuthService);

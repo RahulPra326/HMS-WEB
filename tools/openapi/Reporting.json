@@ -185,6 +185,104 @@
         }
       }
     },
+    "/api/v1/reports/patients": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "New, seen and returning patients, consultations and admissions, in total and per day",
+        "operationId": "GetPatientReport",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfPatientReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/doctor-performance": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Consultations, patients, walk-ins, no-shows and waiting time per doctor; revenue only with the financial-reports permission",
+        "operationId": "GetDoctorPerformanceReport",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfDoctorPerformanceReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/lab-turnaround": {
       "get": {
         "tags": [
@@ -305,6 +403,30 @@
           }
         }
       },
+      "ApiResponseOfDoctorPerformanceReportDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DoctorPerformanceReportDto"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "ApiResponseOfLabTurnaroundReportDto": {
         "type": "object",
         "properties": {
@@ -340,6 +462,30 @@
           },
           "data": {
             "$ref": "#/components/schemas/OccupancyReportDto"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ApiResponseOfPatientReportDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PatientReportDto"
           },
           "errors": {
             "type": "array",
@@ -530,6 +676,95 @@
             "nullable": true
           }
         }
+      },
+      "DoctorPerformanceDto": {
+        "required": [
+          "doctorId",
+          "doctorName",
+          "appointments",
+          "cancelled",
+          "noShow",
+          "consultations",
+          "walkIns",
+          "patients",
+          "consultationsPerDay",
+          "avgWaitMinutes",
+          "consultationRevenue"
+        ],
+        "type": "object",
+        "properties": {
+          "doctorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctorName": {
+            "type": "string"
+          },
+          "appointments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "consultations": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "walkIns": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "patients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "consultationsPerDay": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "avgWaitMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "consultationRevenue": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "DoctorPerformanceReportDto": {
+        "required": [
+          "from",
+          "to",
+          "doctors"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "doctors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoctorPerformanceDto"
+            }
+          }
+        },
+        "nullable": true
       },
       "HttpValidationProblemDetails": {
         "type": "object",
@@ -737,6 +972,104 @@
           }
         },
         "nullable": true
+      },
+      "PatientReportDayDto": {
+        "required": [
+          "date",
+          "newPatients",
+          "consultations",
+          "admissions"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "newPatients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "consultations": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "admissions": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PatientReportDto": {
+        "required": [
+          "from",
+          "to",
+          "totals",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/PatientReportTotalsDto"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientReportDayDto"
+            }
+          }
+        },
+        "nullable": true
+      },
+      "PatientReportTotalsDto": {
+        "required": [
+          "totalRegistered",
+          "newPatients",
+          "patientsSeen",
+          "returningPatients",
+          "consultations",
+          "admissions",
+          "labOrders"
+        ],
+        "type": "object",
+        "properties": {
+          "totalRegistered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newPatients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "patientsSeen": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returningPatients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "consultations": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "admissions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "labOrders": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "RevenueByMethodDto": {
         "required": [

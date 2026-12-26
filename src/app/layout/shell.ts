@@ -13,7 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog } from '@angular/material/dialog';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
-import { AppConfigService } from '../core/config/app-config.service';
+import { HospitalSettingsService } from '../core/config/hospital-settings.service';
 import { NAVIGATION } from '../core/navigation';
 import { ThemeService, initials } from '../core/theme.service';
 import { InboxService } from '../features/notifications/inbox.service';
@@ -27,7 +27,7 @@ import { CommandPalette } from './command-palette';
       <mat-sidenav #nav [mode]="isHandset() ? 'over' : 'side'" [opened]="!isHandset()" class="shell-nav" [class.collapsed]="collapsed()">
         <a class="brand" routerLink="/">
           <span class="brand-logo"><mat-icon>local_hospital</mat-icon></span>
-          <span class="brand-text"><strong>{{ hospitalName }}</strong><small>{{ auth.isPatient() ? 'Patient portal' : 'Hospital workspace' }}</small></span>
+          <span class="brand-text"><strong>{{ hospital.name() }}</strong><small>{{ auth.isPatient() ? 'Patient portal' : 'Hospital workspace' }}</small></span>
         </a>
         <nav class="nav-scroll" aria-label="Main">
           @for (group of menu(); track group.label) {
@@ -94,12 +94,12 @@ export class Shell {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
-  protected readonly hospitalName = inject(AppConfigService).hospitalName;
+  protected readonly hospital = inject(HospitalSettingsService);
   protected readonly isHandset = toSignal(inject(BreakpointObserver).observe('(max-width: 960px)').pipe(map((r) => r.matches)), { initialValue: false });
   protected readonly collapsed = computed(() => !this.isHandset() && this.theme.sidebarCollapsed());
   protected readonly roleText = computed(() => (this.auth.user()?.roles ?? []).join(', '));
   protected readonly userInitials = computed(() => initials(this.auth.user()?.fullName));
-  protected readonly exactRoutes = new Set(['/ipd', '/appointments', '/notifications']);
+  protected readonly exactRoutes = new Set(['/ipd', '/appointments', '/notifications', '/opd', '/inventory']);
 
   private readonly url = signal(this.router.url);
   protected readonly pageTitle = signal(this.title.getTitle());
@@ -110,7 +110,7 @@ export class Shell {
     for (const g of NAVIGATION) for (const i of g.items) {
       if ((url === i.route || url.startsWith(i.route + '/')) && (!best || i.route.length > best.len)) best = { label: g.label, len: i.route.length };
     }
-    return best?.label ?? (url.startsWith('/account') ? 'Account' : this.hospitalName);
+    return best?.label ?? (url.startsWith('/account') ? 'Account' : this.hospital.name());
   });
 
   /** Menu filtered by the user's permissions and by portal vs staff. */
@@ -125,6 +125,7 @@ export class Shell {
 
   constructor() {
     this.inbox.start();
+    this.hospital.load();
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
       this.url.set(this.router.url);
       // The title strategy runs after NavigationEnd; read it on the next tick.

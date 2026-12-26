@@ -7,14 +7,16 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Observable } from 'rxjs';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { IdentityClient } from '../../api/clients/identity.client';
+import { DoctorClient } from '../../api/clients/doctor.client';
 import { PermissionDto, RoleDto, UserDto } from '../../api/models/identity';
 import { Column, DataTable, ListQuery } from '../../shared/data-table';
 import { FormDialogService, Option } from '../../shared/form-dialog';
 import { CanDirective, PageHeader } from '../../shared/ui';
 import { DialogService } from '../../shared/dialogs';
 import { NotifyService } from '../../shared/notify.service';
+import { Lookups } from '../../shared/lookups';
 import { P } from '../../core/auth/permissions';
 import { ApiProblem } from '../../api/api-types';
 import { PASSWORD_HINT } from '../auth/auth-pages';
@@ -42,11 +44,13 @@ import { PASSWORD_HINT } from '../auth/auth-pages';
 })
 export class UsersPage {
   protected readonly client = inject(IdentityClient);
+  private readonly doctors = inject(DoctorClient);
   private readonly forms = inject(FormDialogService);
   private readonly dialogs = inject(DialogService);
   private readonly notify = inject(NotifyService);
   protected readonly P = P;
   protected readonly refresh = signal(0);
+  private readonly lookups = inject(Lookups);
   private roles: Option[] = [];
 
   protected readonly columns: Column<UserDto>[] = [
@@ -75,12 +79,32 @@ export class UsersPage {
         { key: 'phoneNumber', label: 'Phone', type: 'tel', maxLength: 20 },
         { key: 'password', label: 'Temporary password', type: 'password', required: true, hint: PASSWORD_HINT },
         { key: 'roles', label: 'Roles', type: 'multiselect', options: this.roles, required: true, wide: true },
-        { key: 'doctorId', label: 'Doctor record id (for doctors)', maxLength: 36 },
-        { key: 'patientId', label: 'Patient record id (for portal users)', maxLength: 36 },
+        { key: 'doctorId', label: 'Doctor record (for doctors)', type: 'lookup', lookup: this.lookups.doctor, wide: true },
+        { key: 'patientId', label: 'Patient record (for portal users)', type: 'lookup', lookup: this.lookups.patient, wide: true },
       ],
       value: { roles: [] },
-      submit: (v) => this.client.createUser(v as never),
-    }, '780px').subscribe((u) => { this.notify.success(`User ${u.userName} created.`); this.bump(); });
+      submit: (v) => this.client.createUser(v as never).pipe(
+        switchMap((user) => this.linkDoctor(v['doctorId'] as string | null, user.id).pipe(map((linked) => ({ user, linked })))),
+      ),
+    }, '780px').subscribe(({ user, linked }) => {
+      if (linked) {
+        this.notify.success(`User ${user.userName} created.`);
+      } else {
+        this.notify.error(`User ${user.userName} created, but not linked on the doctor's record. Choose the login account there.`);
+      }
+      this.bump();
+    });
+  }
+
+  /** The doctor's record also names its login, so that alerts and the doctor's own profile find each other. */
+  private linkDoctor(doctorId: string | null, userId: string): Observable<boolean> {
+    if (!doctorId) {
+      return of(true);
+    }
+    return this.doctors.getDoctorById(doctorId).pipe(
+      switchMap((d) => (d.userId ? of(d.userId === userId) : this.doctors.updateDoctor(doctorId, { ...d, userId }).pipe(map(() => true)))),
+      catchError(() => of(false)),
+    );
   }
 
   protected edit(row: UserDto): void {

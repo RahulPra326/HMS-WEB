@@ -25,9 +25,10 @@ import { ApiProblem } from '../../api/api-types';
 
 @Component({
   selector: 'app-opd',
-  imports: [DataTable, PageHeader, CanDirective, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormsModule],
+  imports: [DataTable, PageHeader, CanDirective, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormsModule, RouterLink],
   template: `
     <app-page-header title="OPD visits" subtitle="Visits are created at check-in, or as walk-ins">
+      <a mat-stroked-button routerLink="/opd/follow-ups"><mat-icon>event_repeat</mat-icon>Follow-ups due</a>
       <button mat-flat-button *appCan="P.opd.write" (click)="walkIn()"><mat-icon>directions_walk</mat-icon>Walk-in visit</button>
     </app-page-header>
     <app-data-table [columns]="columns" [load]="load" [refresh]="refresh()" [rowClick]="open" searchPlaceholder="Search by patient or visit number">

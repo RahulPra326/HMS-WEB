@@ -9,6 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { forkJoin, switchMap } from 'rxjs';
 import { PharmacyClient } from '../../api/clients/pharmacy.client';
 import { DispenseDto, DispenseItemDto, MedicineBatchDto, MedicineDto, PendingPrescriptionDto } from '../../api/models/pharmacy';
 import { Column, DataTable, ListQuery } from '../../shared/data-table';
@@ -18,10 +19,11 @@ import { NotifyService } from '../../shared/notify.service';
 import { DialogService } from '../../shared/dialogs';
 import { DetailsDialogService } from '../../shared/details-dialog';
 import { LISTS, Lookups } from '../../shared/lookups';
+import { MasterList, medicineCategorySource } from '../../shared/master-list';
 import { P } from '../../core/auth/permissions';
 import { ApiProblem } from '../../api/api-types';
 
-const MEDICINE_FIELDS: Field[] = [
+const medicineFields = (categories: Option[]): Field[] => [
   { key: 'code', label: 'Code', required: true, maxLength: 30 },
   { key: 'name', label: 'Brand name', required: true, maxLength: 150 },
   { key: 'genericName', label: 'Generic name', maxLength: 150 },
@@ -29,7 +31,7 @@ const MEDICINE_FIELDS: Field[] = [
   { key: 'form', label: 'Form', type: 'select', options: LISTS.medicineForm, required: true },
   { key: 'strength', label: 'Strength (e.g. 500 mg)', maxLength: 50 },
   { key: 'unit', label: 'Unit (e.g. strip, bottle)', required: true, maxLength: 20 },
-  { key: 'category', label: 'Category', maxLength: 50 },
+  { key: 'category', label: 'Category', type: 'select', options: categories },
   { key: 'unitPrice', label: 'Selling price per unit', type: 'money', required: true, min: 0 },
   { key: 'taxPercent', label: 'GST %', type: 'number', required: true, min: 0, max: 100 },
   { key: 'reorderLevel', label: 'Reorder level', type: 'number', required: true, min: 0 },
@@ -38,7 +40,7 @@ const MEDICINE_FIELDS: Field[] = [
 
 @Component({
   selector: 'app-pharmacy',
-  imports: [MatTabsModule, MatButtonModule, MatIconModule, RouterLink, DataTable, PageHeader, CanDirective],
+  imports: [MatTabsModule, MatButtonModule, MatIconModule, RouterLink, DataTable, PageHeader, CanDirective, MasterList],
   template: `
     <app-page-header title="Pharmacy">
       <a mat-flat-button *appCan="P.pharmacy.dispense" routerLink="/pharmacy/dispense"><mat-icon>point_of_sale</mat-icon>Counter sale</a>
@@ -60,11 +62,14 @@ const MEDICINE_FIELDS: Field[] = [
       <mat-tab label="Dispense history">
         <app-data-table [columns]="dispenseColumns" [load]="loadDispenses" [refresh]="refresh()" [rowClick]="viewDispense" searchPlaceholder="Search by number or patient" />
       </mat-tab>
+      <mat-tab label="Categories"><ng-template matTabContent><app-master-list [source]="categories" /></ng-template></mat-tab>
     </mat-tab-group>
   `,
 })
 export class PharmacyPage {
   private readonly client = inject(PharmacyClient);
+  private readonly lookups = inject(Lookups);
+  protected readonly categories = medicineCategorySource(this.client);
   private readonly forms = inject(FormDialogService);
   private readonly notify = inject(NotifyService);
   private readonly router = inject(Router);
@@ -120,8 +125,9 @@ export class PharmacyPage {
   protected readonly dispenseRx = (r: PendingPrescriptionDto) => void this.router.navigate(['/pharmacy/dispense'], { queryParams: { prescription: r.id } });
 
   protected editMedicine(): void {
-    this.forms.open({ title: 'Add medicine', fields: MEDICINE_FIELDS, value: { taxPercent: 12, reorderLevel: 20, requiresPrescription: true, form: 'Tablet' },
-      submit: (v) => this.client.createMedicine(v as never) }, '820px')
+    this.lookups.medicineCategories().pipe(switchMap((categories) =>
+      this.forms.open({ title: 'Add medicine', fields: medicineFields(categories), value: { taxPercent: 12, reorderLevel: 20, requiresPrescription: true, form: 'Tablet' },
+        submit: (v) => this.client.createMedicine(v as never) }, '820px')))
       .subscribe((m) => { this.notify.success(`${m.name} added. Add a batch to put it in stock.`); this.openMedicine(m); });
   }
 }
@@ -150,6 +156,7 @@ export class PharmacyPage {
 })
 export class MedicinePage implements OnInit {
   private readonly client = inject(PharmacyClient);
+  private readonly lookups = inject(Lookups);
   private readonly forms = inject(FormDialogService);
   private readonly notify = inject(NotifyService);
   readonly id = input.required<string>();
@@ -193,7 +200,7 @@ export class MedicinePage implements OnInit {
   }
 
   protected edit(current: MedicineDto): void {
-    this.client.getMedicineById(current.id).subscribe((m) => this.forms.open({ title: 'Edit medicine', fields: [...MEDICINE_FIELDS, { key: 'isActive', label: 'Active', type: 'checkbox' }], value: { ...m },
+    forkJoin([this.client.getMedicineById(current.id), this.lookups.medicineCategories(current.category)]).subscribe(([m, categories]) => this.forms.open({ title: 'Edit medicine', fields: [...medicineFields(categories), { key: 'isActive', label: 'Active', type: 'checkbox' }], value: { ...m },
       submit: (v) => this.client.updateMedicine(m.id, v as never) }, '820px').subscribe(() => { this.notify.success('Saved.'); this.reload(); }));
   }
 

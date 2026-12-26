@@ -91,7 +91,10 @@ def client_file(svc, d):
             pparams = re.findall(r"\{(\w+)\}", path)
             qparams = [x for x in o.get("parameters", []) if x.get("in") == "query"]
             body = o.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema")
-            resp = "void"
+            if "multipart/form-data" in o.get("requestBody", {}).get("content", {}):
+                body = {"form": True}
+            download = verb == "get" and path.endswith("/content")
+            resp = "Blob" if download else "void"
             for code in ("200","201"):
                 c = o.get("responses", {}).get(code, {}).get("content", {}).get("application/json")
                 if c:
@@ -103,7 +106,7 @@ def client_file(svc, d):
                     break
             args = [f"{p}: string" for p in pparams]
             if body is not None:
-                args.append(f"body: {ts(body, schemas, refs).replace(' | null','')}")
+                args.append("body: FormData" if body == {"form": True} else f"body: {ts(body, schemas, refs).replace(' | null','')}")
             if qparams:
                 qt = "; ".join(f"{camel(q['name'])}?: {ts(q.get('schema'), schemas, set()).replace(' | null','')}" for q in qparams)
                 args.append(f"query: {{ {qt} }} = {{}}")
@@ -111,10 +114,11 @@ def client_file(svc, d):
             call_args = [url]
             if verb in ("post","put","patch"): call_args.append("body" if body is not None else "{}")
             if qparams: call_args.append("query")
+            call = f"this.api.download({', '.join(call_args)})" if download else f"this.api.{verb}<{resp}>({', '.join(call_args)})"
             summary = (o.get("summary") or "").replace("*/","")
             methods.append(f"  /** {verb.upper()} {path}{' - ' + summary if summary else ''} */\n"
                            f"  {fn}({', '.join(args)}): Observable<{resp}> {{\n"
-                           f"    return this.api.{verb}<{resp}>({', '.join(call_args)});\n  }}\n")
+                           f"    return {call};\n  }}\n")
     refs.discard("PagedResult")
     used = sorted(r for r in refs if r not in ("unknown",) and not SKIP.match(r))
     head = ["// Generated from the service's OpenAPI document by tools/generate-api.py. Do not edit by hand.",

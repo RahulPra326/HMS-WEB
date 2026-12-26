@@ -699,6 +699,60 @@
         }
       }
     },
+    "/api/v1/visits/follow-ups": {
+      "get": {
+        "tags": [
+          "Visits"
+        ],
+        "summary": "Patients asked to come back in the range who have not returned to the doctor yet (?includeReturned=true for all)",
+        "operationId": "GetFollowUps",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "DoctorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "IncludeReturned",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfIReadOnlyListOfFollowUpDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/visits/{id}/vitals": {
       "put": {
         "tags": [
@@ -934,6 +988,34 @@
           "field": {
             "type": "string",
             "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "ApiResponseOfIReadOnlyListOfFollowUpDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowUpDto"
+            },
+            "nullable": true
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          },
+          "traceId": {
+            "type": "string",
             "nullable": true
           }
         }
@@ -1263,6 +1345,60 @@
           "notes": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "FollowUpDto": {
+        "required": [
+          "visitId",
+          "visitNumber",
+          "patientId",
+          "patientName",
+          "doctorId",
+          "doctorName",
+          "visitDate",
+          "followUpDate",
+          "returnedOn",
+          "isOverdue"
+        ],
+        "type": "object",
+        "properties": {
+          "visitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "visitNumber": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "doctorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "doctorName": {
+            "type": "string"
+          },
+          "visitDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "followUpDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "returnedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "isOverdue": {
+            "type": "boolean"
           }
         }
       },

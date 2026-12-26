@@ -23,7 +23,7 @@ import { P } from '../../core/auth/permissions';
 import { AuthService } from '../../core/auth/auth.service';
 import { ApiProblem } from '../../api/api-types';
 
-const STATUSES = ['Booked', 'CheckedIn', 'Completed', 'Cancelled', 'NoShow'];
+const STATUSES = ['Scheduled', 'CheckedIn', 'Completed', 'Cancelled', 'NoShow'];
 
 /** Shared actions on one appointment (reschedule, cancel), used by the list, the queue and the portal. */
 export function appointmentActions(client: AppointmentClient, forms: FormDialogService, dialogs: DialogService, notify: NotifyService) {
@@ -67,7 +67,7 @@ export function appointmentActions(client: AppointmentClient, forms: FormDialogS
         </mat-form-field>
       </ng-container>
       <ng-template #rowActions let-row>
-        @if (row.status === 'Booked') {
+        @if (row.status === 'Scheduled') {
           <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Actions"><mat-icon>more_vert</mat-icon></button>
           <mat-menu #menu="matMenu">
             <button mat-menu-item *appCan="P.appointments.write" (click)="checkIn(row)"><mat-icon>how_to_reg</mat-icon>Check in</button>
@@ -293,7 +293,7 @@ export class BookAppointmentPage implements OnInit {
             <td><strong>{{ a.tokenNumber }}</strong></td><td>{{ a.startTime.slice(0, 5) }}</td><td>{{ a.patientName }}</td><td>{{ a.visitType }}</td>
             <td><app-status [value]="a.status" /></td>
             <td class="row-actions">
-              @if (a.status === 'Booked') {
+              @if (a.status === 'Scheduled') {
                 <button mat-stroked-button *appCan="P.appointments.write" (click)="checkIn(a)">Check in</button>
                 <button mat-button *appCan="P.appointments.write" (click)="noShow(a)">No-show</button>
               }

@@ -8,6 +8,11 @@ export interface CreateMedicineBatchRequest {
   unitCost: number | null;
 }
 
+export interface CreateMedicineCategoryRequest {
+  name: string;
+  description: string | null;
+}
+
 export interface CreateMedicineRequest {
   code: string;
   name: string;
@@ -90,6 +95,17 @@ export interface MedicineBatchDto {
   rowVersion: string;
 }
 
+export interface MedicineCategoryDto {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  medicineCount: number;
+  createdAt: string;
+  updatedAt: string | null;
+  rowVersion: string;
+}
+
 export interface MedicineDto {
   id: string;
   code: string;
@@ -134,6 +150,43 @@ export interface StockAdjustmentRequest {
   quantityChange: number;
   reason: string;
   notes: string | null;
+}
+
+export interface StockReportDto {
+  from: string;
+  to: string;
+  medicines: number;
+  lowStockMedicines: number;
+  totalStockValue: number;
+  totalSalesValue: number;
+  lines: StockReportLineDto[];
+}
+
+export interface StockReportLineDto {
+  medicineId: string;
+  code: string;
+  name: string;
+  category: string | null;
+  unit: string;
+  reorderLevel: number;
+  quantityOnHand: number;
+  expiredQuantity: number;
+  expiringQuantity: number;
+  stockValue: number;
+  uncostedQuantity: number;
+  nearestExpiry: string | null;
+  received: number;
+  dispensed: number;
+  adjusted: number;
+  salesValue: number;
+  isLow: boolean;
+}
+
+export interface UpdateMedicineCategoryRequest {
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  rowVersion: string;
 }
 
 export interface UpdateMedicineRequest {

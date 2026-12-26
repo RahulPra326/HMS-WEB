@@ -13,6 +13,7 @@ export const P = {
   notifications: { read: 'notifications.read', write: 'notifications.write' },
   reports: { read: 'reports.read', financial: 'reports.financial' },
   settings: { manage: 'settings.manage' },
+  audit: { read: 'audit.read' },
 } as const;
 
 export const ROLES = {

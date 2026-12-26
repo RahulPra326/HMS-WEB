@@ -37,20 +37,23 @@ To regenerate after an API change, first refresh the JSON from `http://localhost
 
 | Module | What it covers |
 | --- | --- |
-| Dashboard and reports | Dashboard and reports |
-| Patients | Patient records, with detail tabs |
-| Doctors | Doctors and departments |
+| Dashboard and reports | Dashboard; revenue, appointments, doctor performance, patients, pharmacy stock, occupancy and lab turnaround, each with a CSV download |
+| Patients | Patient records, with tabs for emergency contacts, allergies, medical history and documents (upload and download) |
+| Doctors | Doctors, departments and specializations |
 | Appointments | Booking, the queue and status actions |
-| OPD | The visit console: vitals, diagnosis, prescriptions, lab orders |
-| IPD | Admissions, transfers, discharge and the bed board |
-| Pharmacy | Dispensing with first-expiry-first-out (FEFO) batch picking |
+| OPD | The visit console: vitals, diagnosis, prescriptions, lab orders; the follow-up list |
+| IPD | Admissions, transfers, discharge, rooms and the bed board |
+| Pharmacy | Dispensing with first-expiry-first-out (FEFO) batch picking; medicine categories |
 | Laboratory | Orders, sample collection and results |
 | Billing | Invoices (printable), payments and refunds |
-| Inventory | Items, vendors, purchase orders and goods receipt |
+| Inventory | Items, vendors, purchase orders and goods receipt; equipment and its service history |
 | Notifications | Inbox, templates and delivery log |
-| Admin | Users, and roles with a permission matrix |
+| Admin | Users, roles with a permission matrix, and the audit trail with sign-ins |
+| Settings | Hospital details (used on screen and on printed invoices and reports), specializations, medicine categories |
 | Patient portal | The patient's own appointments, visits, bills and reports |
 
 Account pages cover sign-in with two-factor authentication, registration, email confirmation, forgotten and reset passwords, changing the password and authenticator setup with recovery codes.
+
+Unhandled browser errors are reported to the gateway without personal data (`core/http/client-error-handler.ts`).
 
 Currency is INR and the locale is `en-IN`.

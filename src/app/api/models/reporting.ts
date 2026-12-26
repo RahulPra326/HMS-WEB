@@ -35,6 +35,26 @@ export interface DoctorAppointmentStatsDto {
   avgWaitMinutes: number | null;
 }
 
+export interface DoctorPerformanceDto {
+  doctorId: string;
+  doctorName: string;
+  appointments: number;
+  cancelled: number;
+  noShow: number;
+  consultations: number;
+  walkIns: number;
+  patients: number;
+  consultationsPerDay: number | null;
+  avgWaitMinutes: number | null;
+  consultationRevenue: number | null;
+}
+
+export interface DoctorPerformanceReportDto {
+  from: string;
+  to: string;
+  doctors: DoctorPerformanceDto[];
+}
+
 export interface LabTurnaroundDayDto {
   date: string;
   orders: number;
@@ -73,6 +93,30 @@ export interface OccupancyReportDto {
   days: OccupancyDayDto[];
   discharges: number;
   avgLengthOfStayDays: number | null;
+}
+
+export interface PatientReportDayDto {
+  date: string;
+  newPatients: number;
+  consultations: number;
+  admissions: number;
+}
+
+export interface PatientReportDto {
+  from: string;
+  to: string;
+  totals: PatientReportTotalsDto;
+  days: PatientReportDayDto[];
+}
+
+export interface PatientReportTotalsDto {
+  totalRegistered: number;
+  newPatients: number;
+  patientsSeen: number;
+  returningPatients: number;
+  consultations: number;
+  admissions: number;
+  labOrders: number;
 }
 
 export interface RevenueByMethodDto {

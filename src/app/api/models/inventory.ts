@@ -7,6 +7,34 @@ export interface AdjustStockRequest {
   notes: string | null;
 }
 
+export interface CreateEquipmentMaintenanceRequest {
+  maintenanceType: string;
+  performedOn: string;
+  performedBy: string;
+  cost: number | null;
+  nextDueOn: string | null;
+  outcome: string;
+  description: string | null;
+}
+
+export interface CreateEquipmentRequest {
+  assetTag: string;
+  name: string;
+  category: string | null;
+  manufacturer: string | null;
+  model: string | null;
+  serialNumber: string | null;
+  departmentName: string | null;
+  location: string | null;
+  vendorId: string | null;
+  purchaseDate: string | null;
+  purchaseCost: number | null;
+  warrantyUntil: string | null;
+  maintenanceIntervalDays: number | null;
+  status: string;
+  notes: string | null;
+}
+
 export interface CreateItemRequest {
   code: string;
   name: string;
@@ -41,6 +69,46 @@ export interface CreateVendorRequest {
   address: string | null;
   taxNumber: string | null;
   paymentTermsDays: number | null;
+}
+
+export interface EquipmentDto {
+  id: string;
+  assetTag: string;
+  name: string;
+  category: string | null;
+  manufacturer: string | null;
+  model: string | null;
+  serialNumber: string | null;
+  departmentName: string | null;
+  location: string | null;
+  vendorId: string | null;
+  purchaseDate: string | null;
+  purchaseCost: number | null;
+  warrantyUntil: string | null;
+  maintenanceIntervalDays: number | null;
+  status: string;
+  notes: string | null;
+  vendorName: string | null;
+  lastServicedOn: string | null;
+  nextServiceDue: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+  rowVersion: string;
+}
+
+export interface EquipmentMaintenanceDto {
+  id: string;
+  equipmentId: string;
+  maintenanceType: string;
+  performedOn: string;
+  performedBy: string;
+  cost: number | null;
+  nextDueOn: string | null;
+  outcome: string;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+  rowVersion: string;
 }
 
 export interface GoodsReceiptDto {
@@ -140,6 +208,36 @@ export interface StockMovementDto {
   notes: string | null;
   createdAt: string;
   updatedAt: string | null;
+  rowVersion: string;
+}
+
+export interface UpdateEquipmentMaintenanceRequest {
+  maintenanceType: string;
+  performedOn: string;
+  performedBy: string;
+  cost: number | null;
+  nextDueOn: string | null;
+  outcome: string;
+  description: string | null;
+  rowVersion: string;
+}
+
+export interface UpdateEquipmentRequest {
+  assetTag: string;
+  name: string;
+  category: string | null;
+  manufacturer: string | null;
+  model: string | null;
+  serialNumber: string | null;
+  departmentName: string | null;
+  location: string | null;
+  vendorId: string | null;
+  purchaseDate: string | null;
+  purchaseCost: number | null;
+  warrantyUntil: string | null;
+  maintenanceIntervalDays: number | null;
+  status: string;
+  notes: string | null;
   rowVersion: string;
 }
 

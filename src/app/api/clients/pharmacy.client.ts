@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../api-client';
 import { PagedResult } from '../api-types';
-import { CreateMedicineBatchRequest, CreateMedicineRequest, DispenseDto, DispenseItemDto, DispenseRequest, MedicineBatchDto, MedicineDto, PendingPrescriptionDto, StockAdjustmentRequest, UpdateMedicineRequest } from '../models/pharmacy';
+import { CreateMedicineBatchRequest, CreateMedicineCategoryRequest, CreateMedicineRequest, DispenseDto, DispenseItemDto, DispenseRequest, MedicineBatchDto, MedicineCategoryDto, MedicineDto, PendingPrescriptionDto, StockAdjustmentRequest, StockReportDto, UpdateMedicineCategoryRequest, UpdateMedicineRequest } from '../models/pharmacy';
 
 @Injectable({ providedIn: 'root' })
 export class PharmacyClient {
@@ -84,6 +84,31 @@ export class PharmacyClient {
     return this.api.get<PendingPrescriptionDto>(`/api/v1/prescriptions/${encodeURIComponent(id)}`);
   }
 
+  /** GET /api/v1/medicine-categories - List medicine category records (paged, searchable, sortable) */
+  listMedicineCategories(query: { pageNumber?: number; pageSize?: number; sortBy?: string; sortDirection?: string; search?: string; isActive?: boolean } = {}): Observable<PagedResult<MedicineCategoryDto>> {
+    return this.api.get<PagedResult<MedicineCategoryDto>>(`/api/v1/medicine-categories`, query);
+  }
+
+  /** POST /api/v1/medicine-categories */
+  createMedicineCategory(body: CreateMedicineCategoryRequest): Observable<MedicineCategoryDto> {
+    return this.api.post<MedicineCategoryDto>(`/api/v1/medicine-categories`, body);
+  }
+
+  /** GET /api/v1/medicine-categories/{id} */
+  getMedicineCategoryById(id: string): Observable<MedicineCategoryDto> {
+    return this.api.get<MedicineCategoryDto>(`/api/v1/medicine-categories/${encodeURIComponent(id)}`);
+  }
+
+  /** PUT /api/v1/medicine-categories/{id} - Update a medicine category (send the rowVersion you read) */
+  updateMedicineCategory(id: string, body: UpdateMedicineCategoryRequest): Observable<MedicineCategoryDto> {
+    return this.api.put<MedicineCategoryDto>(`/api/v1/medicine-categories/${encodeURIComponent(id)}`, body);
+  }
+
+  /** DELETE /api/v1/medicine-categories/{id} - Soft-delete a medicine category */
+  deleteMedicineCategory(id: string): Observable<void> {
+    return this.api.delete<void>(`/api/v1/medicine-categories/${encodeURIComponent(id)}`);
+  }
+
   /** POST /api/v1/medicines/{id}/stock-adjustments */
   adjustMedicineStock(id: string, body: StockAdjustmentRequest): Observable<MedicineBatchDto> {
     return this.api.post<MedicineBatchDto>(`/api/v1/medicines/${encodeURIComponent(id)}/stock-adjustments`, body);
@@ -97,5 +122,10 @@ export class PharmacyClient {
   /** GET /api/v1/medicines/expiring - Batches with stock that expire within ?withinDays (default 30), including already expired ones */
   getExpiringBatches(query: { withinDays?: number } = {}): Observable<MedicineBatchDto[]> {
     return this.api.get<MedicineBatchDto[]>(`/api/v1/medicines/expiring`, query);
+  }
+
+  /** GET /api/v1/medicines/stock-report - Stock, value and expiry now, with quantities received, dispensed and adjusted in the range (default: last 30 days) */
+  getStockReport(query: { from?: string; to?: string } = {}): Observable<StockReportDto> {
+    return this.api.get<StockReportDto>(`/api/v1/medicines/stock-report`, query);
   }
 }

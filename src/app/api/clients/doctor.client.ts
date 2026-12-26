@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../api-client';
 import { PagedResult } from '../api-types';
-import { CreateDepartmentRequest, CreateDoctorLeaveRequest, CreateDoctorRequest, CreateDoctorScheduleRequest, DepartmentDto, DoctorAvailabilityDto, DoctorDto, DoctorLeaveDto, DoctorScheduleDto, UpdateDepartmentRequest, UpdateDoctorLeaveRequest, UpdateDoctorRequest, UpdateDoctorScheduleRequest } from '../models/doctor';
+import { CreateDepartmentRequest, CreateDoctorLeaveRequest, CreateDoctorRequest, CreateDoctorScheduleRequest, CreateSpecializationRequest, DepartmentDto, DoctorAvailabilityDto, DoctorDto, DoctorLeaveDto, DoctorScheduleDto, SpecializationDto, UpdateDepartmentRequest, UpdateDoctorLeaveRequest, UpdateDoctorRequest, UpdateDoctorScheduleRequest, UpdateSpecializationRequest } from '../models/doctor';
 
 @Injectable({ providedIn: 'root' })
 export class DoctorClient {
@@ -107,6 +107,31 @@ export class DoctorClient {
   /** DELETE /api/v1/doctors/{doctorId}/leaves/{id} - Soft-delete a leave */
   deleteDoctorLeave(doctorId: string, id: string): Observable<void> {
     return this.api.delete<void>(`/api/v1/doctors/${encodeURIComponent(doctorId)}/leaves/${encodeURIComponent(id)}`);
+  }
+
+  /** GET /api/v1/specializations - List specialization records (paged, searchable, sortable) */
+  listSpecializations(query: { pageNumber?: number; pageSize?: number; sortBy?: string; sortDirection?: string; search?: string; isActive?: boolean } = {}): Observable<PagedResult<SpecializationDto>> {
+    return this.api.get<PagedResult<SpecializationDto>>(`/api/v1/specializations`, query);
+  }
+
+  /** POST /api/v1/specializations */
+  createSpecialization(body: CreateSpecializationRequest): Observable<SpecializationDto> {
+    return this.api.post<SpecializationDto>(`/api/v1/specializations`, body);
+  }
+
+  /** GET /api/v1/specializations/{id} */
+  getSpecializationById(id: string): Observable<SpecializationDto> {
+    return this.api.get<SpecializationDto>(`/api/v1/specializations/${encodeURIComponent(id)}`);
+  }
+
+  /** PUT /api/v1/specializations/{id} - Update a specialization (send the rowVersion you read) */
+  updateSpecialization(id: string, body: UpdateSpecializationRequest): Observable<SpecializationDto> {
+    return this.api.put<SpecializationDto>(`/api/v1/specializations/${encodeURIComponent(id)}`, body);
+  }
+
+  /** DELETE /api/v1/specializations/{id} - Soft-delete a specialization */
+  deleteSpecialization(id: string): Observable<void> {
+    return this.api.delete<void>(`/api/v1/specializations/${encodeURIComponent(id)}`);
   }
 
   /** GET /api/v1/doctors/{id}/slots - Schedule slots for a date (?date=2026-12-10). Appointment service removes booked slots. */
